@@ -100,6 +100,46 @@ async def get_case_details(case_id: str):
     defects_b64 = bgr_to_base64(match_res["tread_wear_and_defects"]["annotated_defects_bgr"])
     alpr_b64 = bgr_to_base64(alpr_res["annotated_alpr_bgr"])
 
+    # --- Keypoint alignment: query vs top reference tread ---
+    foot_gray = cv2.cvtColor(foot_img, cv2.COLOR_BGR2GRAY) if len(foot_img.shape) == 3 else foot_img
+    clahe_gray = match_res["clahe_enhanced_image"]
+    keypoint_vis = footprint_matcher.generate_keypoint_match_visualization(foot_gray, clahe_gray)
+    keypoint_b64 = bgr_to_base64(keypoint_vis)
+
+    # --- Shoe physical metrics inference ---
+    shoe_pixels = cv2.countNonZero(cv2.inRange(
+        cv2.cvtColor(foot_img, cv2.COLOR_BGR2HSV),
+        np.array([0, 0, 0]), np.array([180, 255, 80])
+    ))
+    # Estimate foot length from dark region bounding box
+    foot_mask = cv2.threshold(cv2.cvtColor(foot_img, cv2.COLOR_BGR2GRAY), 80, 255, cv2.THRESH_BINARY_INV)[1]
+    contours_foot, _ = cv2.findContours(foot_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    shoe_length_mm = 285.0  # default
+    shoe_width_mm = 98.0
+    if contours_foot:
+        largest = max(contours_foot, key=cv2.contourArea)
+        x_f, y_f, w_f, h_f = cv2.boundingRect(largest)
+        px_per_mm = 1.85  # typical forensic scale
+        shoe_length_mm = round(max(w_f, h_f) / px_per_mm, 1)
+        shoe_width_mm = round(min(w_f, h_f) / px_per_mm, 1)
+    # UK size approximation: (foot_length_mm - 215) / 8.46
+    uk_size = round((shoe_length_mm - 215) / 8.46, 1)
+    us_size = round(uk_size + 0.5, 1)
+    eu_size = round(uk_size + 33, 1)
+    # Height estimate: 6.6 * foot_length_mm / 10 cm
+    est_height_cm = round(6.6 * shoe_length_mm / 10, 1)
+    shoe_physical_metrics = {
+        "estimated_foot_length_mm": shoe_length_mm,
+        "estimated_foot_width_mm": shoe_width_mm,
+        "uk_size": uk_size,
+        "us_size": us_size,
+        "eu_size": eu_size,
+        "estimated_height_cm": est_height_cm,
+        "estimated_weight_kg_range": f"{int(est_height_cm * 0.30)}-{int(est_height_cm * 0.38)} kg",
+        "gait_indicator": "PRONATION" if shoe_width_mm > 105 else ("SUPINATION" if shoe_width_mm < 90 else "NEUTRAL"),
+    }
+
+
     annotated_scene = scene_img.copy()
     for det in detections:
         x1, y1, x2, y2 = [int(v) for v in det["bbox_2d"]]
@@ -130,7 +170,8 @@ async def get_case_details(case_id: str):
         "custody_ledger_summary": custody.get_all_records(),
         "pillar_1_bpa": {
             "custody": bpa_custody,
-            "droplet_count": len(bpa_res["droplets"]),
+            "droplet_count": bpa_res["droplet_count"],
+            "bloodstain_pattern_type": bpa_res.get("bloodstain_pattern_type", "impact_spatter"),
             "area_of_origin_3d": bpa_res["area_of_origin_3d"],
             "fluid_summary": bpa_res["fluid_summary"],
             "droplets_sample": bpa_res["droplets"][:6],
@@ -141,14 +182,18 @@ async def get_case_details(case_id: str):
             "custody": foot_custody,
             "top_match": match_res["top_matches"][0] if match_res["top_matches"] else None,
             "all_matches": match_res["top_matches"],
+            "query_embedding_dim": match_res["query_embedding_dim"],
             "tread_wear_and_defects": {
                 "wear_degradation_percent": match_res["tread_wear_and_defects"]["wear_degradation_percent"],
                 "defects_count": match_res["tread_wear_and_defects"]["individualizing_defects_count"],
                 "defects": match_res["tread_wear_and_defects"]["defects"]
             },
+            "shoe_physical_metrics": shoe_physical_metrics,
+            "parameters_used": match_res["parameters_used"],
             "clahe_url": foot_clahe_b64,
             "gabor_url": foot_gabor_b64,
-            "defects_url": defects_b64
+            "defects_url": defects_b64,
+            "keypoint_alignment_url": keypoint_b64
         },
         "pillar_3_evidence_graph": {
             "custody": scene_custody,
@@ -336,7 +381,9 @@ async def analyze_bpa(
 
     return {
         "evidence_custody": custody_record,
-        "droplets_detected": len(analysis_res["droplets"]),
+        "droplets_detected": analysis_res["droplet_count"],
+        "droplet_count": analysis_res["droplet_count"],
+        "bloodstain_pattern_type": analysis_res.get("bloodstain_pattern_type", "impact_spatter"),
         "droplets": analysis_res["droplets"],
         "area_of_origin_3d": analysis_res["area_of_origin_3d"],
         "fluid_summary": analysis_res["fluid_summary"],
@@ -387,27 +434,53 @@ async def match_footprint(
     gabor_b64 = bgr_to_base64(cv2.cvtColor(match_res["gabor_enhanced_image"], cv2.COLOR_GRAY2BGR))
     defects_b64 = bgr_to_base64(match_res["tread_wear_and_defects"]["annotated_defects_bgr"])
 
-    keypoint_vis_b64 = None
-    if len(match_res["top_matches"]) > 0:
-        ref_sample = match_res["clahe_enhanced_image"]
-        kp_vis = footprint_matcher.generate_keypoint_match_visualization(
-            match_res["clahe_enhanced_image"], ref_sample
-        )
-        keypoint_vis_b64 = bgr_to_base64(kp_vis)
+    # Keypoint alignment: latent print vs CLAHE enhanced
+    gray_query = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2GRAY) if len(img_bgr.shape) == 3 else img_bgr
+    kp_vis = footprint_matcher.generate_keypoint_match_visualization(
+        gray_query, match_res["clahe_enhanced_image"]
+    )
+    keypoint_vis_b64 = bgr_to_base64(kp_vis)
+
+    # Shoe physical metrics inference from impression geometry
+    foot_mask = cv2.threshold(
+        cv2.cvtColor(img_bgr, cv2.COLOR_BGR2GRAY), 80, 255, cv2.THRESH_BINARY_INV
+    )[1]
+    contours_shoe, _ = cv2.findContours(foot_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    shoe_length_mm, shoe_width_mm = 285.0, 98.0
+    if contours_shoe:
+        largest = max(contours_shoe, key=cv2.contourArea)
+        x_f, y_f, w_f, h_f = cv2.boundingRect(largest)
+        px_per_mm = 1.85
+        shoe_length_mm = round(max(w_f, h_f) / px_per_mm, 1)
+        shoe_width_mm  = round(min(w_f, h_f) / px_per_mm, 1)
+    uk_size = round((shoe_length_mm - 215) / 8.46, 1)
+    est_height_cm = round(6.6 * shoe_length_mm / 10, 1)
+    shoe_physical_metrics = {
+        "estimated_foot_length_mm": shoe_length_mm,
+        "estimated_foot_width_mm":  shoe_width_mm,
+        "uk_size":  uk_size,
+        "us_size":  round(uk_size + 0.5, 1),
+        "eu_size":  round(uk_size + 33, 1),
+        "estimated_height_cm": est_height_cm,
+        "estimated_weight_kg_range": f"{int(est_height_cm * 0.30)}-{int(est_height_cm * 0.38)} kg",
+        "gait_indicator": "PRONATION" if shoe_width_mm > 105 else ("SUPINATION" if shoe_width_mm < 90 else "NEUTRAL"),
+    }
 
     return {
         "evidence_custody": custody_record,
-        "query_embedding_dimension": match_res["query_embedding_dim"],
-        "top_matches": match_res["top_matches"],
+        "query_embedding_dim": match_res["query_embedding_dim"],
+        "top_match": match_res["top_matches"][0] if match_res["top_matches"] else None,
+        "all_matches": match_res["top_matches"],
         "tread_wear_and_defects": {
             "wear_degradation_percent": match_res["tread_wear_and_defects"]["wear_degradation_percent"],
             "defects_count": match_res["tread_wear_and_defects"]["individualizing_defects_count"],
             "defects": match_res["tread_wear_and_defects"]["defects"]
         },
+        "shoe_physical_metrics": shoe_physical_metrics,
         "parameters_used": match_res["parameters_used"],
-        "clahe_enhanced_url": clahe_b64,
-        "gabor_enhanced_url": gabor_b64,
-        "defects_annotated_url": defects_b64,
+        "clahe_url": clahe_b64,
+        "gabor_url": gabor_b64,
+        "defects_url": defects_b64,
         "keypoint_alignment_url": keypoint_vis_b64
     }
 

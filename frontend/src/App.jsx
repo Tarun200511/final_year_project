@@ -9,12 +9,14 @@ import BallisticsModule from './components/BallisticsModule';
 import SuspectProfilerModule from './components/SuspectProfilerModule';
 import LiDARModule from './components/LiDARModule';
 import LegalFIRModule from './components/LegalFIRModule';
+import FeatureLoadingScreen from './components/FeatureLoadingScreen';
 import { Crosshair, Footprints, Network, Lock, LayoutGrid, BookOpen, Target, UserCheck, Tv, Radio, Scale } from 'lucide-react';
 
 const API_BASE = '/api/v1';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('overview');
+  const [loadingTab, setLoadingTab] = useState(null); // tab currently showing loading screen
   const [courtroomMode, setCourtroomMode] = useState(false);
   const [casesList, setCasesList] = useState([]);
   const [activeCaseId, setActiveCaseId] = useState('CASE-2026-001');
@@ -297,125 +299,29 @@ export default function App() {
 
       <nav className="bg-slate-900/90 border-b border-slate-800 px-6 py-2 flex flex-wrap items-center justify-between gap-2 sticky top-[61px] z-40 backdrop-blur-md">
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            onClick={() => setActiveTab('overview')}
-            className={`px-3 py-1.5 rounded text-xs font-mono font-bold flex items-center gap-2 transition-all cursor-pointer ${
-              activeTab === 'overview'
-                ? 'bg-sky-600 text-slate-950 shadow-[0_0_12px_rgba(56,189,248,0.3)]'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
-            }`}
-          >
-            <LayoutGrid className="w-3.5 h-3.5" />
-            <span>COMMAND WORKSTATION</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('legal')}
-            className={`px-3 py-1.5 rounded text-xs font-mono font-bold flex items-center gap-2 transition-all cursor-pointer ${
-              activeTab === 'legal'
-                ? 'bg-amber-500 text-slate-950 shadow-[0_0_12px_rgba(245,158,11,0.3)]'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
-            }`}
-          >
-            <Scale className="w-3.5 h-3.5" />
-            <span>INDIAN FIR & CONSTITUTION</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('casebook')}
-            className={`px-3 py-1.5 rounded text-xs font-mono font-bold flex items-center gap-2 transition-all cursor-pointer ${
-              activeTab === 'casebook'
-                ? 'bg-amber-500 text-slate-950 shadow-[0_0_12px_rgba(245,158,11,0.3)]'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
-            }`}
-          >
-            <BookOpen className="w-3.5 h-3.5" />
-            <span>CASEBOOK & ALPR</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('lidar')}
-            className={`px-3 py-1.5 rounded text-xs font-mono font-bold flex items-center gap-2 transition-all cursor-pointer ${
-              activeTab === 'lidar'
-                ? 'bg-cyan-500 text-slate-950 shadow-[0_0_12px_rgba(6,182,212,0.3)]'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
-            }`}
-          >
-            <Radio className="w-3.5 h-3.5" />
-            <span>3D LiDAR SCANNER</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('profiler')}
-            className={`px-3 py-1.5 rounded text-xs font-mono font-bold flex items-center gap-2 transition-all cursor-pointer ${
-              activeTab === 'profiler'
-                ? 'bg-emerald-600 text-slate-950 shadow-[0_0_12px_rgba(16,185,129,0.3)]'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
-            }`}
-          >
-            <UserCheck className="w-3.5 h-3.5" />
-            <span>SUSPECT PROFILER</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('ballistics')}
-            className={`px-3 py-1.5 rounded text-xs font-mono font-bold flex items-center gap-2 transition-all cursor-pointer ${
-              activeTab === 'ballistics'
-                ? 'bg-amber-500 text-slate-950 shadow-[0_0_12px_rgba(245,158,11,0.3)]'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
-            }`}
-          >
-            <Target className="w-3.5 h-3.5" />
-            <span>3D BALLISTICS</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('bpa')}
-            className={`px-3 py-1.5 rounded text-xs font-mono font-bold flex items-center gap-2 transition-all cursor-pointer ${
-              activeTab === 'bpa'
-                ? 'bg-red-600 text-slate-950 shadow-[0_0_12px_rgba(239,68,68,0.3)]'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
-            }`}
-          >
-            <Crosshair className="w-3.5 h-3.5" />
-            <span>3D BPA & FLUIDS</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('footprint')}
-            className={`px-3 py-1.5 rounded text-xs font-mono font-bold flex items-center gap-2 transition-all cursor-pointer ${
-              activeTab === 'footprint'
-                ? 'bg-emerald-600 text-slate-950 shadow-[0_0_12px_rgba(16,185,129,0.3)]'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
-            }`}
-          >
-            <Footprints className="w-3.5 h-3.5" />
-            <span>SHOE MATCHER</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('graph')}
-            className={`px-3 py-1.5 rounded text-xs font-mono font-bold flex items-center gap-2 transition-all cursor-pointer ${
-              activeTab === 'graph'
-                ? 'bg-sky-500 text-slate-950 shadow-[0_0_12px_rgba(56,189,248,0.3)]'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
-            }`}
-          >
-            <Network className="w-3.5 h-3.5" />
-            <span>SPATIAL GRAPH</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('custody')}
-            className={`px-3 py-1.5 rounded text-xs font-mono font-bold flex items-center gap-2 transition-all cursor-pointer ${
-              activeTab === 'custody'
-                ? 'bg-sky-500 text-slate-950 shadow-[0_0_12px_rgba(56,189,248,0.3)]'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
-            }`}
-          >
-            <Lock className="w-3.5 h-3.5" />
-            <span>CUSTODY LEDGER</span>
-          </button>
+          {[
+            { id: 'overview',   label: 'COMMAND WORKSTATION',       icon: LayoutGrid, active: 'bg-sky-600 text-slate-950 shadow-[0_0_12px_rgba(56,189,248,0.3)]' },
+            { id: 'legal',      label: 'INDIAN FIR & CONSTITUTION',  icon: Scale,      active: 'bg-amber-500 text-slate-950 shadow-[0_0_12px_rgba(245,158,11,0.3)]' },
+            { id: 'casebook',   label: 'CASEBOOK & ALPR',            icon: BookOpen,   active: 'bg-amber-500 text-slate-950 shadow-[0_0_12px_rgba(245,158,11,0.3)]' },
+            { id: 'lidar',      label: '3D LiDAR SCANNER',           icon: Radio,      active: 'bg-cyan-500 text-slate-950 shadow-[0_0_12px_rgba(6,182,212,0.3)]' },
+            { id: 'profiler',   label: 'SUSPECT PROFILER',           icon: UserCheck,  active: 'bg-emerald-600 text-slate-950 shadow-[0_0_12px_rgba(16,185,129,0.3)]' },
+            { id: 'ballistics', label: '3D BALLISTICS',              icon: Target,     active: 'bg-amber-500 text-slate-950 shadow-[0_0_12px_rgba(245,158,11,0.3)]' },
+            { id: 'bpa',        label: '3D BPA & FLUIDS',            icon: Crosshair,  active: 'bg-red-600 text-slate-950 shadow-[0_0_12px_rgba(239,68,68,0.3)]' },
+            { id: 'footprint',  label: 'SHOE MATCHER',               icon: Footprints, active: 'bg-emerald-600 text-slate-950 shadow-[0_0_12px_rgba(16,185,129,0.3)]' },
+            { id: 'graph',      label: 'SPATIAL GRAPH',              icon: Network,    active: 'bg-sky-500 text-slate-950 shadow-[0_0_12px_rgba(56,189,248,0.3)]' },
+            { id: 'custody',    label: 'CUSTODY LEDGER',             icon: Lock,       active: 'bg-sky-500 text-slate-950 shadow-[0_0_12px_rgba(56,189,248,0.3)]' },
+          ].map(({ id, label, icon: TabIcon, active }) => (
+            <button
+              key={id}
+              onClick={() => { if (activeTab !== id) setLoadingTab(id); }}
+              className={`px-3 py-1.5 rounded text-xs font-mono font-bold flex items-center gap-2 transition-all cursor-pointer ${
+                activeTab === id ? active : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
+              }`}
+            >
+              <TabIcon className="w-3.5 h-3.5" />
+              <span>{label}</span>
+            </button>
+          ))}
         </div>
 
         {/* Courtroom Mode Toggle */}
@@ -431,6 +337,17 @@ export default function App() {
           <span>COURTROOM MODE {courtroomMode ? 'ON' : 'OFF'}</span>
         </button>
       </nav>
+
+      {/* Per-feature loading screen */}
+      {loadingTab && (
+        <FeatureLoadingScreen
+          tab={loadingTab}
+          onDone={() => {
+            setActiveTab(loadingTab);
+            setLoadingTab(null);
+          }}
+        />
+      )}
 
       <main className="flex-1 p-6 space-y-6 max-w-[1700px] w-full mx-auto">
         {activeTab === 'overview' && (

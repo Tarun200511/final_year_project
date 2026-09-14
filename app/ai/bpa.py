@@ -111,13 +111,33 @@ class BloodstainAnalyzer:
         ao_result = self.calculate_3d_area_of_origin(lines_3d)
         annotated_img = self.draw_droplet_annotations(img_bgr, droplets)
 
+        # Auto-classify bloodstain pattern type
+        mean_vel = float(np.mean([d["estimated_impact_velocity_ms"] for d in droplets])) if droplets else 2.8
+        mean_angle = float(np.mean([d["impact_angle_deg"] for d in droplets])) if droplets else 45.0
+        n = len(droplets)
+        if mean_vel > 5.0 and n > 20:
+            pattern_type = "arterial_spray"
+        elif mean_angle < 25 and n > 8:
+            pattern_type = "cast_off"
+        elif mean_vel < 2.0 and n < 15:
+            pattern_type = "passive_drip"
+        elif mean_vel > 3.5:
+            pattern_type = "impact_spatter"
+        elif surface_type == "horizontal_floor" and mean_angle > 50:
+            pattern_type = "wipe_smear"
+        else:
+            pattern_type = "transfer"
+
         return {
             "droplets": droplets,
+            "droplet_count": len(droplets),
+            "bloodstain_pattern_type": pattern_type,
             "area_of_origin_3d": ao_result,
             "fluid_summary": {
                 "total_volume_microliters": round(sum(d["droplet_volume_ul"] for d in droplets), 2),
-                "mean_impact_velocity_ms": round(float(np.mean([d["estimated_impact_velocity_ms"] for d in droplets])) if droplets else 2.8, 2),
-                "mean_impact_angle_deg": round(float(np.mean([d["impact_angle_deg"] for d in droplets])) if droplets else 45.0, 2)
+                "mean_impact_velocity_ms": round(mean_vel, 2),
+                "mean_impact_angle_deg": round(mean_angle, 2),
+                "estimated_impact_velocity_ms": round(mean_vel, 2),
             },
             "annotated_image": annotated_img
         }
@@ -149,56 +169,133 @@ class BloodstainAnalyzer:
             residuals.append(dist)
 
         conf_radius = float(np.mean(residuals)) * 1.96 if residuals else 45.0
+        x_cm, y_cm, z_cm = float(origin[0])/10, float(origin[1])/10, float(origin[2])/10
         return {
             "origin_3d_mm": [round(float(origin[0]), 1), round(float(origin[1]), 1), round(float(origin[2]), 1)],
+            "x_cm": round(x_cm, 2), "y_cm": round(y_cm, 2), "z_cm": round(z_cm, 2),
             "confidence_radius_mm": round(conf_radius, 1),
             "solver_residual_mean": round(float(np.mean(residuals)), 2) if residuals else 0.0
         }
 
     def draw_droplet_annotations(self, img_bgr: np.ndarray, droplets: List[Dict[str, Any]]) -> np.ndarray:
         """
-        Draw high-tech law-enforcement tactical HUD 2D annotations over spatter image:
-        - Target lock crosshairs (+)
-        - Cyan sub-millimeter coordinate brackets
-        - Dark backing callout box with high-contrast text
+        Draw military-grade forensic HUD 2D annotations:
+        - Velocity-colour-coded ellipses (green < amber < red)
+        - Corner bracket markers
+        - Directional vector arrows
+        - Callout boxes with velocity magnitude bar
+        - Legend panel and scan-line overlay
         """
         annotated = img_bgr.copy()
-        
-        # High-tech HUD Overlay Header
-        cv2.rectangle(annotated, (0, 0), (600, 32), (15, 23, 42), -1)
-        cv2.putText(annotated, "FORENSIX HIGH-TECH TACTICAL BPA HUD OVERLAY v1.0", (15, 20), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (0, 240, 255), 1)
+        h, w = annotated.shape[:2]
+
+        # Dark HUD vignette overlay
+        vignette = np.zeros_like(annotated)
+        cv2.rectangle(vignette, (0, 0), (w, h), (8, 14, 26), -1)
+        annotated = cv2.addWeighted(annotated, 0.82, vignette, 0.18, 0)
+
+        # Scan-line grid
+        for y_grid in range(0, h, 18):
+            cv2.line(annotated, (0, y_grid), (w, y_grid), (0, 240, 255), 1)
+            alpha_mask = np.zeros_like(annotated)
+            cv2.line(alpha_mask, (0, y_grid), (w, y_grid), (0, 240, 255), 1)
+        # Draw actual scan lines (subtle)
+        for y_sl in range(0, h, 6):
+            annotated[y_sl, :] = (annotated[y_sl, :] * 0.92).astype(np.uint8)
+
+        # HUD Header
+        cv2.rectangle(annotated, (0, 0), (w, 36), (10, 18, 32), -1)
+        cv2.rectangle(annotated, (0, 0), (w, 36), (0, 200, 255), 1)
+        cv2.putText(annotated, "FORENSIX  //  TACTICAL BPA-HUD  v2.1  //  BLOODSTAIN GEOMETRY ENGINE",
+                    (10, 23), cv2.FONT_HERSHEY_SIMPLEX, 0.42, (0, 240, 255), 1, cv2.LINE_AA)
+        cv2.putText(annotated, f"DROPLETS: {len(droplets):03d}",
+                    (w - 140, 23), cv2.FONT_HERSHEY_SIMPLEX, 0.42, (0, 255, 160), 1, cv2.LINE_AA)
+
+        # Corner HUD brackets
+        for bx, by, dx, dy in [(0,36,1,1),(w-1,36,-1,1),(0,h-1,1,-1),(w-1,h-1,-1,-1)]:
+            cv2.line(annotated, (bx, by), (bx + dx*30, by), (0, 200, 255), 2)
+            cv2.line(annotated, (bx, by), (bx, by + dy*30), (0, 200, 255), 2)
+
+        max_vel = max((d["estimated_impact_velocity_ms"] for d in droplets), default=5.0)
 
         for d in droplets:
             xc, yc = int(d["center_2d"][0]), int(d["center_2d"][1])
-            ma = int(d["major_axis_px"] / 2.0)
-            mi = int(d["minor_axis_px"] / 2.0)
+            ma = max(4, int(d["major_axis_px"] / 2.0))
+            mi = max(3, int(d["minor_axis_px"] / 2.0))
+            vel = d["estimated_impact_velocity_ms"]
+            angle_deg = d["orientation_angle_deg"]
+            impact_a = d["impact_angle_deg"]
 
-            # Target Lock Crosshairs (+)
-            cv2.line(annotated, (xc - 8, yc), (xc + 8, yc), (0, 255, 255), 1)
-            cv2.line(annotated, (xc, yc - 8), (xc, yc + 8), (0, 255, 255), 1)
+            # Velocity-coded colour
+            vel_ratio = vel / (max_vel + 1e-5)
+            if vel_ratio > 0.66:
+                ellipse_color = (0, 50, 239)    # Red (high vel)
+                arr_color     = (0, 80, 255)
+                txt_color     = (100, 150, 255)
+            elif vel_ratio > 0.33:
+                ellipse_color = (0, 165, 245)   # Amber
+                arr_color     = (0, 180, 255)
+                txt_color     = (0, 200, 255)
+            else:
+                ellipse_color = (40, 220, 60)   # Green (low vel)
+                arr_color     = (60, 255, 80)
+                txt_color     = (80, 255, 100)
 
-            # Fitting Bounding Ellipse in Cyan
-            cv2.ellipse(annotated, (xc, yc), (max(4, ma), max(3, mi)), int(d["orientation_angle_deg"]), 0, 360, (0, 240, 255), 1)
+            # Ellipse with glow (thick underlay)
+            cv2.ellipse(annotated, (xc, yc), (ma, mi), int(angle_deg), 0, 360,
+                        tuple(max(0, c - 120) for c in ellipse_color), 4)
+            cv2.ellipse(annotated, (xc, yc), (ma, mi), int(angle_deg), 0, 360, ellipse_color, 1)
 
-            # Directional Vector Arrow
-            angle_rad = math.radians(d["orientation_angle_deg"])
-            length = max(28, ma + 12)
-            x_end = int(xc + length * math.cos(angle_rad))
-            y_end = int(yc + length * math.sin(angle_rad))
-            cv2.arrowedLine(annotated, (xc, yc), (x_end, y_end), (0, 165, 255), 2, tipLength=0.25)
+            # Crosshair
+            cv2.line(annotated, (xc-10, yc), (xc+10, yc), (0, 240, 255), 1)
+            cv2.line(annotated, (xc, yc-10), (xc, yc+10), (0, 240, 255), 1)
+            cv2.circle(annotated, (xc, yc), 2, (0, 255, 255), -1)
 
-            # Callout Box with Dark Backing
-            txt = f"{d['id']} a={d['impact_angle_deg']}° v={d['estimated_impact_velocity_ms']}m/s"
-            (tw, th), _ = cv2.getTextSize(txt, cv2.FONT_HERSHEY_SIMPLEX, 0.38, 1)
-            
-            box_x1 = xc + 12
-            box_y1 = yc - 18
-            box_x2 = box_x1 + tw + 8
-            box_y2 = box_y1 + th + 6
+            # Corner brackets on bounding box
+            bx1, by1, bx2, by2 = xc - ma - 3, yc - mi - 3, xc + ma + 3, yc + mi + 3
+            tk, tl = 1, 7
+            for px, py, sdx, sdy in [(bx1,by1,1,1),(bx2,by1,-1,1),(bx1,by2,1,-1),(bx2,by2,-1,-1)]:
+                cv2.line(annotated, (px, py), (px + sdx*tl, py), ellipse_color, tk)
+                cv2.line(annotated, (px, py), (px, py + sdy*tl), ellipse_color, tk)
 
-            cv2.rectangle(annotated, (box_x1, box_y1), (box_x2, box_y2), (15, 23, 42), -1)
-            cv2.rectangle(annotated, (box_x1, box_y1), (box_x2, box_y2), (0, 240, 255), 1)
-            cv2.putText(annotated, txt, (box_x1 + 4, box_y2 - 3), cv2.FONT_HERSHEY_SIMPLEX, 0.38, (0, 255, 255), 1)
+            # Direction arrow
+            angle_rad = math.radians(angle_deg)
+            arr_len = max(24, ma + 10)
+            x_end = int(xc + arr_len * math.cos(angle_rad))
+            y_end = int(yc + arr_len * math.sin(angle_rad))
+            cv2.arrowedLine(annotated, (xc, yc), (x_end, y_end), arr_color, 2, tipLength=0.3, line_type=cv2.LINE_AA)
+
+            # Callout box
+            label = f"{d['id']}  a={impact_a:.1f}deg  v={vel:.2f}m/s"
+            (tw, th), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, 0.33, 1)
+            bx_off, by_off = min(xc + ma + 6, w - tw - 14), yc - 12
+            cv2.rectangle(annotated, (bx_off, by_off), (bx_off + tw + 10, by_off + th + 14),
+                          (10, 18, 32), -1)
+            cv2.rectangle(annotated, (bx_off, by_off), (bx_off + tw + 10, by_off + th + 14),
+                          ellipse_color, 1)
+            cv2.putText(annotated, label, (bx_off + 5, by_off + th + 3),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.33, txt_color, 1, cv2.LINE_AA)
+            # Mini velocity bar inside callout
+            bar_w = int((vel / (max_vel + 1e-5)) * (tw))
+            cv2.rectangle(annotated, (bx_off + 3, by_off + th + 8),
+                          (bx_off + 3 + bar_w, by_off + th + 12), ellipse_color, -1)
+
+        # Bottom legend strip
+        legend_y = h - 28
+        cv2.rectangle(annotated, (0, legend_y - 4), (w, h), (10, 18, 32), -1)
+        cv2.rectangle(annotated, (0, legend_y - 4), (w, h), (0, 200, 255), 1)
+        legend_items = [
+            ((40, 220, 60), "LOW VEL"),
+            ((0, 165, 245), "MED VEL"),
+            ((0, 50, 239),  "HIGH VEL"),
+            ((0, 240, 255), "DIRECTION"),
+        ]
+        lx = 12
+        for color, lbl in legend_items:
+            cv2.rectangle(annotated, (lx, legend_y + 4), (lx + 12, legend_y + 16), color, -1)
+            cv2.putText(annotated, lbl, (lx + 16, legend_y + 14),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.3, (148, 163, 184), 1, cv2.LINE_AA)
+            lx += 90
 
         return annotated
 
