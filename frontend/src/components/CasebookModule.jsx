@@ -1,10 +1,15 @@
 import React, { useState, useRef } from 'react';
-import { BookOpen, Tag, Plus, Send, FileText, Download, User, Activity, Target, Thermometer, ShieldCheck, PenTool, CheckCircle, Car, ExternalLink } from 'lucide-react';
+import { BookOpen, Send, FileText, Download, Activity, Target, Thermometer, ShieldCheck, PenTool, CheckCircle, Car, ExternalLink, Loader2 } from 'lucide-react';
+import StatusBadge from './StatusBadge';
 
 export default function CasebookModule({ caseMeta, notes, onAddNote, onExportReport, warrantCert, alprRecon }) {
   const [newNoteText, setNewNoteText] = useState('');
-  const [author, setAuthor] = useState('INV-8802-DEF');
+  const [author] = useState('INV-8802-DEF');
   const [signedStatus, setSignedStatus] = useState(null);
+  const [signLoading, setSignLoading] = useState(false);
+  const [signError, setSignError] = useState(null);
+  const [noteLoading, setNoteLoading] = useState(false);
+  const [noteError, setNoteError] = useState(null);
 
   const canvasRef = useRef(null);
   const [isDrawing, setIsDrawing] = useState(false);
@@ -25,15 +30,13 @@ export default function CasebookModule({ caseMeta, notes, onAddNote, onExportRep
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     const rect = canvas.getBoundingClientRect();
-    ctx.strokeStyle = '#38bdf8';
+    ctx.strokeStyle = '#e5e7eb';
     ctx.lineWidth = 2;
     ctx.lineTo(e.clientX - rect.left, e.clientY - rect.top);
     ctx.stroke();
   };
 
-  const stopDrawing = () => {
-    setIsDrawing(false);
-  };
+  const stopDrawing = () => setIsDrawing(false);
 
   const clearSignature = () => {
     const canvas = canvasRef.current;
@@ -41,278 +44,263 @@ export default function CasebookModule({ caseMeta, notes, onAddNote, onExportRep
     const ctx = canvas.getContext('2d');
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     setSignedStatus(null);
+    setSignError(null);
   };
 
   const handleSealSignature = async () => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const sigDataUrl = canvas.toDataURL('image/png');
-
+    setSignLoading(true);
+    setSignError(null);
     try {
+      const sigDataUrl = canvas.toDataURL('image/png');
       const formData = new FormData();
       formData.append('case_id', caseMeta?.case_id || 'CASE-2026-001');
       formData.append('investigator_id', author);
       formData.append('signature_b64', sigDataUrl);
 
-      const res = await fetch('/api/v1/evidence/sign_off', {
-        method: 'POST',
-        body: formData
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setSignedStatus(data);
-      }
+      const res = await fetch('/api/v1/evidence/sign_off', { method: 'POST', body: formData });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+      setSignedStatus(data);
     } catch (err) {
-      console.error('Error signing case dossier:', err);
+      setSignError(err.message);
+    } finally {
+      setSignLoading(false);
     }
   };
 
   const handleOpenPdfCertificate = () => {
     const caseId = caseMeta?.case_id || 'CASE-2026-001';
-    window.open(`/api/v1/evidence/pdf_certificate/${caseId}`, '_blank');
+    window.open(`/api/v1/evidence/pdf_certificate/${encodeURIComponent(caseId)}`, '_blank');
   };
 
-  const handleNoteSubmit = (e) => {
+  const handleNoteSubmit = async (e) => {
     e.preventDefault();
     if (!newNoteText.trim()) return;
-    onAddNote(caseMeta?.case_id || 'CASE-2026-001', newNoteText, author);
-    setNewNoteText('');
+    setNoteLoading(true);
+    setNoteError(null);
+    try {
+      await onAddNote(caseMeta?.case_id || 'CASE-2026-001', newNoteText.trim(), author);
+      setNewNoteText('');
+    } catch (err) {
+      setNoteError(err.message);
+    } finally {
+      setNoteLoading(false);
+    }
   };
 
   const pathology = caseMeta?.pathology;
   const ballistics = caseMeta?.ballistics_dossier;
   const env = caseMeta?.environmental_telemetry;
+  const warrantOk = warrantCert?.status === 'JUDICIALLY_VERIFIED_AND_SEALED';
+  const alprStatus = alprRecon?.status || 'OCR_UNAVAILABLE';
 
   return (
-    <div className="space-y-6 font-mono">
-      {/* Controls & Header */}
-      <div className="bg-slate-900 border border-slate-800 p-4 rounded-lg flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="p-2 bg-sky-950/60 border border-sky-800/60 rounded text-sky-400">
-            <BookOpen className="w-5 h-5" />
-          </div>
+    <div className="space-y-4 font-mono">
+      {/* Header */}
+      <div className="fx-panel p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <BookOpen className="w-4 h-4 text-zinc-300" />
           <div>
-            <h2 className="text-sm font-bold tracking-wider text-slate-100 uppercase">
-              INVESTIGATOR DOSSIER, ALPR RECONNAISSANCE & COURT EXHIBIT MANIFEST
+            <h2 className="text-xs font-bold tracking-wider text-zinc-100 uppercase">
+              CASEBOOK, WARRANT, ALPR &amp; OFFICER SIGN-OFF
             </h2>
-            <p className="text-xs text-slate-400">
-              Pathology Briefing • ALPR Getaway License Plate • Environmental Telemetry • Digital Officer Sign-off
+            <p className="text-[11px] text-zinc-400">
+              Pathology briefing, ALPR OCR status, environmental telemetry, SQLite notes, and signature seal
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
           <button
+            type="button"
             onClick={handleOpenPdfCertificate}
-            className="bg-sky-600 hover:bg-sky-500 text-slate-950 font-bold px-3 py-1.5 rounded text-xs flex items-center gap-2 transition-all cursor-pointer shadow-[0_0_12px_rgba(56,189,248,0.3)] uppercase"
+            className="px-2.5 py-1.5 border border-[#323944] bg-[#161a21] hover:border-zinc-500 text-zinc-200 font-bold rounded-sm text-[10px] flex items-center gap-1.5 cursor-pointer uppercase"
           >
             <ExternalLink className="w-3.5 h-3.5" />
-            <span>PRINT MASTER COURT PDF CERTIFICATE</span>
+            <span>PRINT HTML CERT</span>
           </button>
-
           <button
+            type="button"
             onClick={onExportReport}
-            className="bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold px-3 py-1.5 rounded text-xs flex items-center gap-2 transition-all cursor-pointer shadow-[0_0_12px_rgba(16,185,129,0.3)] uppercase"
+            className="px-2.5 py-1.5 bg-zinc-200 hover:bg-white text-zinc-950 font-bold rounded-sm text-[10px] flex items-center gap-1.5 cursor-pointer uppercase"
           >
             <Download className="w-3.5 h-3.5" />
-            <span>EXPORT COURT JSON REPORT</span>
+            <span>EXPORT JSON</span>
           </button>
         </div>
       </div>
 
-      {/* Judicial Warrant Certificate Banner */}
-      {warrantCert && (
-        <div className="bg-amber-950/30 border border-amber-800/80 p-4 rounded-lg grid grid-cols-1 md:grid-cols-4 gap-4 text-xs">
-          <div>
-            <span className="text-amber-500 block font-bold flex items-center gap-1">
-              <ShieldCheck className="w-4 h-4 text-amber-400" /> JUDICIAL WARRANT NUMBER:
-            </span>
-            <strong className="text-amber-300 text-sm">{warrantCert.warrant_number}</strong>
-          </div>
-          <div>
-            <span className="text-amber-500 block font-bold">ISSUING JUDGE:</span>
-            <strong className="text-slate-200">{warrantCert.issuing_judge}</strong>
-          </div>
-          <div>
-            <span className="text-amber-500 block font-bold">COURT JURISDICTION:</span>
-            <strong className="text-slate-300 text-[11px]">{warrantCert.court_jurisdiction}</strong>
-          </div>
-          <div>
-            <span className="text-amber-500 block font-bold">LEGAL ADMISSIBILITY:</span>
-            <strong className="text-emerald-400 text-xs">4TH AMENDMENT COMPLIANT</strong>
-          </div>
+      {/* Warrant Record Banner */}
+      <div className="fx-panel p-3.5 grid grid-cols-1 md:grid-cols-4 gap-3 text-[11px] tabular-nums">
+        <div>
+          <span className="text-[9px] text-zinc-500 uppercase flex items-center gap-1 mb-0.5">
+            <ShieldCheck className="w-3 h-3" /> WARRANT NUMBER
+          </span>
+          <strong className="text-zinc-100">{warrantCert?.warrant_number || 'UNAVAILABLE'}</strong>
         </div>
-      )}
+        <div>
+          <span className="text-[9px] text-zinc-500 uppercase block mb-0.5">ISSUING COURT / JUDGE</span>
+          <span className="text-zinc-300">{warrantCert?.issuing_judge || '—'}</span>
+        </div>
+        <div>
+          <span className="text-[9px] text-zinc-500 uppercase block mb-0.5">JURISDICTION</span>
+          <span className="text-zinc-400 text-[10px]">{warrantCert?.court_jurisdiction || '—'}</span>
+        </div>
+        <div>
+          <span className="text-[9px] text-zinc-500 uppercase block mb-1">STATUS</span>
+          <StatusBadge status={warrantOk ? 'VERIFIED' : 'UNAVAILABLE'} label={warrantCert?.status || 'UNAVAILABLE'} />
+        </div>
+      </div>
 
-      {/* Forensic Intelligence & ALPR Dossiers Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        {/* ALPR Getaway Vehicle Reconnaissance Card */}
-        <div className="bg-slate-900 border border-slate-800 p-4 rounded-lg space-y-3">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-2 text-cyan-400 font-bold text-xs uppercase">
-            <span className="flex items-center gap-2">
-              <Car className="w-4 h-4" /> ALPR GETAWAY VEHICLE
-            </span>
-            <span>98.4% OCR</span>
+      {/* Dense Dossier Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
+        <div className="fx-panel p-3 space-y-2">
+          <div className="fx-section-header flex items-center justify-between">
+            <span className="flex items-center gap-1.5"><Car className="w-3.5 h-3.5" /> ALPR OCR</span>
+            <StatusBadge status={alprStatus} />
           </div>
-
-          <div className="space-y-1.5 text-xs text-slate-300">
-            <div><span className="text-slate-500">PLATE #:</span> <strong className="text-cyan-300 text-sm block font-mono">{alprRecon?.license_plate_number || '7XYZ982'}</strong></div>
-            <div><span className="text-slate-500">MAKE / MODEL:</span> <strong className="text-slate-200">{alprRecon?.vehicle?.make_model || 'Dodge Charger Pursuit'}</strong></div>
-            <div><span className="text-slate-500">COLOR / TYPE:</span> <strong className="text-amber-300">{alprRecon?.vehicle?.color || 'Black'} ({alprRecon?.vehicle?.type || 'SEDAN_TACTICAL'})</strong></div>
+          <div className="space-y-1 text-[11px] text-zinc-300 tabular-nums">
+            <div><span className="text-zinc-500">Engine:</span> {alprRecon?.ocr_engine || 'none'}</div>
+            <div><span className="text-zinc-500">Plate:</span> <strong className="text-zinc-100">{alprRecon?.plate_text || 'UNAVAILABLE'}</strong></div>
+            <div><span className="text-zinc-500">Conf:</span> {alprRecon?.ocr_confidence_percent ? `${alprRecon.ocr_confidence_percent}%` : '0.0%'}</div>
+            <div><span className="text-zinc-500">Join:</span> {alprRecon?.match_source || 'unmatched'}</div>
+            {alprRecon?.vehicle && (
+              <div><span className="text-zinc-500">Vehicle:</span> {alprRecon.vehicle.make_model} ({alprRecon.vehicle.color})</div>
+            )}
           </div>
         </div>
 
-        {/* Pathology Dossier Card */}
         {pathology && (
-          <div className="bg-slate-900 border border-slate-800 p-4 rounded-lg space-y-3">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-2 text-red-400 font-bold text-xs uppercase">
-              <span className="flex items-center gap-2">
-                <Activity className="w-4 h-4" /> VICTIM PATHOLOGY
-              </span>
-              <span>{pathology.blood_type}</span>
+          <div className="fx-panel p-3 space-y-2">
+            <div className="fx-section-header flex items-center justify-between">
+              <span className="flex items-center gap-1.5"><Activity className="w-3.5 h-3.5" /> PATHOLOGY</span>
+              <span className="text-zinc-300">{pathology.blood_type}</span>
             </div>
-
-            <div className="space-y-1.5 text-xs text-slate-300">
-              <div><span className="text-slate-500">VICTIM ID:</span> <strong className="text-slate-200">{pathology.victim_id} ({pathology.victim_gender}, {pathology.victim_age} y/o)</strong></div>
-              <div><span className="text-slate-500">ESTIMATED TOD:</span> <strong className="text-amber-300">{pathology.estimated_tod}</strong></div>
-              <div><span className="text-slate-500">CAUSE OF DEATH:</span> <strong className="text-red-300">{pathology.cause_of_death}</strong></div>
+            <div className="space-y-1 text-[11px] text-zinc-300 tabular-nums">
+              <div><span className="text-zinc-500">ID:</span> {pathology.victim_id} ({pathology.victim_gender}, {pathology.victim_age})</div>
+              <div><span className="text-zinc-500">TOD:</span> {pathology.estimated_tod}</div>
+              <div><span className="text-zinc-500">Cause:</span> {pathology.cause_of_death}</div>
             </div>
           </div>
         )}
 
-        {/* Ballistics & Weapon Dossier Card */}
         {ballistics && (
-          <div className="bg-slate-900 border border-slate-800 p-4 rounded-lg space-y-3">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-2 text-amber-400 font-bold text-xs uppercase">
-              <span className="flex items-center gap-2">
-                <Target className="w-4 h-4" /> WEAPON & BALLISTICS
-              </span>
-              <span>{ballistics.firearm_calibre}</span>
+          <div className="fx-panel p-3 space-y-2">
+            <div className="fx-section-header flex items-center justify-between">
+              <span className="flex items-center gap-1.5"><Target className="w-3.5 h-3.5" /> WEAPON</span>
+              <span className="text-zinc-300">{ballistics.firearm_calibre}</span>
             </div>
-
-            <div className="space-y-1.5 text-xs text-slate-300">
-              <div><span className="text-slate-500">WEAPON RECOVERED:</span> <strong className="text-slate-200">{ballistics.weapon_recovered}</strong></div>
-              <div><span className="text-slate-500">SERIAL NUMBER:</span> <strong className="text-cyan-300">{ballistics.serial_number}</strong></div>
-              <div><span className="text-slate-500">RIFLING TWIST:</span> <strong className="text-amber-300">{ballistics.rifling_twist_rate}</strong></div>
+            <div className="space-y-1 text-[11px] text-zinc-300 tabular-nums">
+              <div><span className="text-zinc-500">Item:</span> {ballistics.weapon_recovered}</div>
+              <div><span className="text-zinc-500">Serial:</span> {ballistics.serial_number}</div>
+              <div><span className="text-zinc-500">Twist:</span> {ballistics.rifling_twist_rate}</div>
             </div>
           </div>
         )}
 
-        {/* Environmental Sensor Telemetry Card */}
         {env && (
-          <div className="bg-slate-900 border border-slate-800 p-4 rounded-lg space-y-3">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-2 text-cyan-400 font-bold text-xs uppercase">
-              <span className="flex items-center gap-2">
-                <Thermometer className="w-4 h-4" /> ENVIRONMENTAL TELEMETRY
-              </span>
-              <span>{env.ambient_temperature_c}°C</span>
+          <div className="fx-panel p-3 space-y-2">
+            <div className="fx-section-header flex items-center justify-between">
+              <span className="flex items-center gap-1.5"><Thermometer className="w-3.5 h-3.5" /> ENVIRONMENT</span>
+              <span className="text-zinc-300 tabular-nums">{env.ambient_temperature_c}°C</span>
             </div>
-
-            <div className="space-y-1.5 text-xs text-slate-300">
-              <div><span className="text-slate-500">RELATIVE HUMIDITY:</span> <strong className="text-slate-200">{env.relative_humidity_percent}% RH</strong></div>
-              <div><span className="text-slate-500">SURFACE MATERIAL:</span> <strong className="text-cyan-300">{env.surface_material}</strong></div>
-              <div><span className="text-slate-500">POROSITY INDEX:</span> <strong className="text-emerald-300">{env.surface_porosity_index}</strong></div>
+            <div className="space-y-1 text-[11px] text-zinc-300 tabular-nums">
+              <div><span className="text-zinc-500">RH:</span> {env.relative_humidity_percent}%</div>
+              <div><span className="text-zinc-500">Surface:</span> {env.surface_material}</div>
+              <div><span className="text-zinc-500">Porosity:</span> {env.surface_porosity_index}</div>
             </div>
           </div>
         )}
       </div>
 
-      {/* Digital Officer Signature Canvas & Case Notes Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Left: Digital Officer Signature Pad */}
-        <div className="bg-slate-900 border border-slate-800 p-4 rounded-lg space-y-3">
-          <div className="flex justify-between items-center text-xs border-b border-slate-800 pb-2 text-sky-400 font-bold uppercase">
-            <span className="flex items-center gap-2">
-              <PenTool className="w-4 h-4 text-sky-400" /> LEAD DETECTIVE DIGITAL SIGNATURE PAD
-            </span>
-            <span className="text-slate-400">CRYPTOGRAPHIC SEAL</span>
+      {/* Signature & Case Notes */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="fx-panel p-4 space-y-3">
+          <div className="fx-section-header flex items-center justify-between">
+            <span className="flex items-center gap-1.5"><PenTool className="w-3.5 h-3.5" /> OFFICER SIGNATURE SEAL</span>
+            <span className="text-zinc-500">{author}</span>
           </div>
-
-          <p className="text-[11px] text-slate-400">
-            Draw officer signature below to bind evidence payload with digital SHA-256 seal prior to court transfer.
-          </p>
-
-          <div className="bg-slate-950 border border-slate-800 rounded p-2 flex justify-center">
+          <div className="fx-inset p-2 flex justify-center">
             <canvas
               ref={canvasRef}
               width={420}
-              height={140}
+              height={120}
               onMouseDown={startDrawing}
               onMouseMove={draw}
               onMouseUp={stopDrawing}
               onMouseLeave={stopDrawing}
-              className="bg-slate-950 border border-slate-800 rounded cursor-crosshair"
+              className="bg-[#0a0c0f] border border-[#232830] rounded-sm cursor-crosshair max-w-full"
             />
           </div>
-
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <button
+              type="button"
               onClick={clearSignature}
-              className="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1 rounded text-xs transition-all cursor-pointer"
+              className="px-2.5 py-1 border border-[#323944] text-zinc-300 hover:border-zinc-500 rounded-sm text-[10px] cursor-pointer uppercase"
             >
-              CLEAR SIGNATURE
+              CLEAR
             </button>
-
             <button
+              type="button"
               onClick={handleSealSignature}
-              className="bg-sky-600 hover:bg-sky-500 text-slate-950 font-bold px-4 py-1.5 rounded text-xs flex items-center gap-2 transition-all cursor-pointer shadow-[0_0_12px_rgba(56,189,248,0.3)] uppercase"
+              disabled={signLoading}
+              className="px-3 py-1 bg-zinc-200 hover:bg-white disabled:bg-zinc-800 disabled:text-zinc-500 text-zinc-950 font-bold rounded-sm text-[10px] flex items-center gap-1.5 cursor-pointer uppercase"
             >
-              <CheckCircle className="w-3.5 h-3.5" />
-              <span>SEAL & SIGN DOSSIER</span>
+              {signLoading ? <Loader2 className="w-3 h-3 animate-spin" /> : <CheckCircle className="w-3 h-3" />}
+              <span>{signLoading ? 'SEALING...' : 'SIGN & SEAL'}</span>
             </button>
           </div>
-
+          {signError && <div className="text-[10px] text-red-300 border border-red-800/70 bg-red-950/30 p-2 rounded-sm">{signError}</div>}
           {signedStatus && (
-            <div className="bg-emerald-950/60 border border-emerald-800 p-3 rounded text-xs space-y-1 text-emerald-300">
-              <div className="font-bold flex items-center gap-2">
-                <CheckCircle className="w-4 h-4 text-emerald-400" /> STATUS: {signedStatus.status}
-              </div>
-              <div className="text-[10px] text-slate-400">SIGNATURE SHA-256 HASH: {signedStatus.signature_sha256_hash}</div>
-              <div className="text-[10px] text-emerald-400">COURT STATUS: {signedStatus.court_admissibility_status}</div>
+            <div className="fx-inset p-2.5 text-[10px] space-y-1 tabular-nums">
+              <StatusBadge status="VERIFIED" label={signedStatus.status} />
+              <div className="text-zinc-400 break-all">SHA-256: {signedStatus.signature_sha256_hash}</div>
+              <div className="text-zinc-500">{signedStatus.signature_timestamp}</div>
             </div>
           )}
         </div>
 
-        {/* Right: Add & View Case Notes */}
-        <div className="bg-slate-900 border border-slate-800 p-4 rounded-lg space-y-3">
-          <div className="flex justify-between items-center text-xs border-b border-slate-800 pb-2 text-slate-200 font-bold uppercase">
-            <span className="flex items-center gap-2">
-              <FileText className="w-4 h-4 text-emerald-400" /> RECORDED CASE LOG ENTRIES ({notes?.length || 0})
-            </span>
+        <div className="fx-panel p-4 space-y-3">
+          <div className="fx-section-header flex items-center justify-between">
+            <span className="flex items-center gap-1.5"><FileText className="w-3.5 h-3.5" /> CASE NOTES ({notes?.length || 0})</span>
+            <StatusBadge status="VERIFIED" label="SQLITE" />
           </div>
-
-          <form onSubmit={handleNoteSubmit} className="space-y-2 text-xs">
+          <form onSubmit={handleNoteSubmit} className="space-y-2 text-[11px]">
             <textarea
               rows={2}
               value={newNoteText}
               onChange={(e) => setNewNoteText(e.target.value)}
-              placeholder="Add investigator note..."
-              className="w-full bg-slate-950 border border-slate-800 rounded p-2 text-slate-200 focus:outline-none focus:border-sky-500"
+              placeholder="Record investigator note (persisted to SQLite)..."
+              className="w-full fx-inset p-2 text-zinc-200 focus:outline-none focus:border-zinc-500"
             />
-            <button
-              type="submit"
-              className="bg-sky-600 hover:bg-sky-500 text-slate-950 font-bold px-3 py-1 rounded text-xs flex items-center gap-2 transition-all cursor-pointer uppercase"
-            >
-              <Send className="w-3 h-3" />
-              <span>RECORD NOTE</span>
-            </button>
+            <div className="flex items-center justify-between gap-2">
+              <button
+                type="submit"
+                disabled={noteLoading || !newNoteText.trim()}
+                className="px-3 py-1 bg-zinc-200 hover:bg-white disabled:bg-zinc-800 disabled:text-zinc-500 text-zinc-950 font-bold rounded-sm text-[10px] flex items-center gap-1.5 cursor-pointer uppercase"
+              >
+                {noteLoading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Send className="w-3 h-3" />}
+                <span>{noteLoading ? 'SAVING...' : 'RECORD NOTE'}</span>
+              </button>
+              {noteError && <span className="text-[10px] text-red-300">{noteError}</span>}
+            </div>
           </form>
 
-          <div className="h-[140px] overflow-y-auto space-y-2 pr-1">
+          <div className="h-[150px] overflow-y-auto space-y-1.5 pr-1">
             {notes && notes.length > 0 ? (
               notes.map((n, idx) => (
-                <div key={idx} className="bg-slate-950 border border-slate-800 p-2 rounded text-xs space-y-1">
+                <div key={n.id || idx} className="fx-inset p-2 text-[11px] space-y-0.5 tabular-nums">
                   <div className="flex justify-between items-center text-[10px]">
-                    <span className="text-sky-400 font-bold">{n.id} • {n.author}</span>
-                    <span className="text-slate-500">{n.timestamp}</span>
+                    <span className="text-zinc-200 font-bold">{n.id} • {n.author}</span>
+                    <span className="text-zinc-500">{n.timestamp}</span>
                   </div>
-                  <p className="text-slate-300 text-[11px]">{n.text}</p>
+                  <p className="text-zinc-400 text-[11px]">{n.text}</p>
                 </div>
               ))
             ) : (
-              <div className="text-slate-600 text-xs text-center pt-8">
-                NO CASE NOTES RECORDED.
-              </div>
+              <div className="text-zinc-600 text-[11px] text-center pt-8">No case notes recorded.</div>
             )}
           </div>
         </div>

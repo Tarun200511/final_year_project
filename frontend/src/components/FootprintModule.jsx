@@ -1,9 +1,10 @@
-import React, { useState, useRef } from "react";
+import React, { useState } from "react";
 import {
   Footprints, Upload, RefreshCw, SlidersHorizontal,
   ChevronDown, ChevronRight, Award, Scissors, Layers,
-  ZoomIn, Download, Ruler, User, Activity, ArrowUpDown
+  ZoomIn, Download, Ruler, Activity, ArrowUpDown
 } from "lucide-react";
+import FootprintMatrixChart from "./charts/FootprintMatrixChart";
 
 // ─── Animated Confidence Gauge ────────────────────────────────────────────────
 function ConfidenceGauge({ value, grade }) {
@@ -405,6 +406,16 @@ export default function FootprintModule({ footprintData, onMatchFootprint, isLoa
             title="④ ORB KEYPOINT ALIGNMENT" colorClass="text-emerald-400" emptyMsg="NO ALIGNMENT" />
         </div>
       </div>
+
+      {/* ── Similarity vs. Wear Matrix & ROI Comparison Scrubber ── */}
+      {footprintData && (
+        <div className="bg-slate-900 border border-slate-800 p-4 rounded-lg space-y-2">
+          <div className="text-xs font-mono font-bold text-slate-400 uppercase tracking-widest border-b border-slate-800 pb-2">
+            SIMILARITY vs. WEAR MATRIX &amp; CLAHE / DEFECT ROI SCRUBBER
+          </div>
+          <FootprintMatrixChart footprintData={footprintData} />
+        </div>
+      )}
 
       {/* ── CIC Defect Drill-Down ── */}
       {defects.length > 0 && (

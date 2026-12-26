@@ -1,0 +1,94 @@
+{
+  "artifacts": [
+    {
+      "bbox_xyxy": [
+        0,
+        0,
+        900,
+        600
+      ],
+      "is_synthetic": true,
+      "name": "demo_scene.jpg",
+      "provenance": "SYNTHETIC_AUGMENTED",
+      "relative_path": "demo_scene.jpg",
+      "sha256": "00bf4d015d717272330763371f1dcb1766699a6449d1761255a3bad383e88ebc",
+      "size_bytes": 92634,
+      "split": "demo"
+    },
+    {
+      "bbox_xyxy": [
+        40,
+        40,
+        260,
+        260
+      ],
+      "is_synthetic": true,
+      "name": "face_crop",
+      "provenance": "SYNTHETIC_AUGMENTED",
+      "relative_path": "crops/face_crop.jpg",
+      "sha256": "5aab275b736b5d7638bf898bf81c2cddefaa98acaac3ccd065a30c2186eda0f3",
+      "size_bytes": 9910,
+      "split": "demo"
+    },
+    {
+      "bbox_xyxy": [
+        320,
+        120,
+        620,
+        220
+      ],
+      "is_synthetic": true,
+      "name": "plate_crop",
+      "provenance": "SYNTHETIC_AUGMENTED",
+      "relative_path": "crops/plate_crop.jpg",
+      "sha256": "da9f119bcbb0acb2436ef086bd6782d880519fc035806c8430bfc32022c4ee4e",
+      "size_bytes": 8749,
+      "split": "demo"
+    },
+    {
+      "bbox_xyxy": [
+        660,
+        40,
+        860,
+        440
+      ],
+      "is_synthetic": true,
+      "name": "tread_crop",
+      "provenance": "SYNTHETIC_AUGMENTED",
+      "relative_path": "crops/tread_crop.jpg",
+      "sha256": "38457a8a7d74d1d9389dc61b51f9c9b6724c37d803eac550d4ad9f5888ce4e2c",
+      "size_bytes": 16208,
+      "split": "demo"
+    }
+  ],
+  "augmentation_params": {
+    "blur_ksize": 3,
+    "brightness_scale": 0.92,
+    "noise_sigma": 8.0
+  },
+  "is_synthetic": true,
+  "non_overlapping_rois": {
+    "face_crop": [
+      40,
+      40,
+      260,
+      260
+    ],
+    "plate_crop": [
+      320,
+      120,
+      620,
+      220
+    ],
+    "tread_crop": [
+      660,
+      40,
+      860,
+      440
+    ]
+  },
+  "provenance": "SYNTHETIC_AUGMENTED",
+  "schema_version": "1.0.0",
+  "seed": 2026,
+  "split": "demo"
+}

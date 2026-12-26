@@ -1,47 +1,76 @@
+import os
 import re
 import hashlib
 import time
 from typing import Dict, Any, List
+from app.core.db import DEFAULT_DB_PATH, get_connection, init_schema
+
+SEED_STATEMENTS = [
+    {
+        "statement_id": "STMT-001",
+        "case_id": "CASE-2026-001",
+        "deponent_name": "Ramesh Verma",
+        "deponent_role": "EYE_WITNESS_SECURITY_GUARD",
+        "legal_type": "CRPC_161_POLICE_EXAMINATION",
+        "statement_text": "I was on duty near 342 Metro Alley around 01:30 AM when I heard loud shouting. I saw a tall male wearing black tactical boots flee towards the east exit holding a knife.",
+        "media_hash_id": "AV-REC-9901-MP4",
+        "recording_officer": "INV-8802-DEF",
+        "timestamp": "2026-07-20 02:30:00 UTC",
+        "sha256_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+        "statement_id": "STMT-002",
+        "case_id": "CASE-2026-002",
+        "deponent_name": "Sanjay Gupta",
+        "deponent_role": "VAULT_SUPERVISOR_COMPLAINANT",
+        "legal_type": "CRPC_161_POLICE_EXAMINATION",
+        "statement_text": "At 04:00 AM alarm triggered at Sub-Level 2 vault. Upon reaching, reinforced vault door was breached using thermal torch. 50 kg gold bullion missing.",
+        "media_hash_id": "AV-REC-4412-MP4",
+        "recording_officer": "INV-4419-TAC",
+        "timestamp": "2026-07-22 04:30:00 UTC",
+        "sha256_hash": "f8a92b112c3344d28e771a9901bcf331298471209e8877112233445566778899"
+    }
+]
 
 class StatementLedger:
-    def __init__(self):
+    def __init__(self, db_path: str = DEFAULT_DB_PATH):
         """
         CrPC Section 161 / 164 & BNSS Section 180 / 183 Witness & Accused Statement Ledger.
-        Stores, cryptographically hashes, and manages witness, victim, and suspect statements.
+        Persisted in SQLite so recorded statements survive server restarts.
         """
-        self.statements = {
-            "CASE-2026-001": [
-                {
-                    "statement_id": "STMT-001",
-                    "case_id": "CASE-2026-001",
-                    "deponent_name": "Ramesh Verma",
-                    "deponent_role": "EYE_WITNESS_SECURITY_GUARD",
-                    "legal_type": "CRPC_161_POLICE_EXAMINATION",
-                    "statement_text": "I was on duty near 342 Metro Alley around 01:30 AM when I heard loud shouting. I saw a tall male wearing black tactical boots flee towards the east exit holding a knife.",
-                    "media_hash_id": "AV-REC-9901-MP4",
-                    "recording_officer": "INV-8802-DEF",
-                    "timestamp": "2026-07-20 02:30:00 UTC",
-                    "sha256_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-                }
-            ],
-            "CASE-2026-002": [
-                {
-                    "statement_id": "STMT-002",
-                    "case_id": "CASE-2026-002",
-                    "deponent_name": "Sanjay Gupta",
-                    "deponent_role": "VAULT_SUPERVISOR_COMPLAINANT",
-                    "legal_type": "CRPC_161_POLICE_EXAMINATION",
-                    "statement_text": "At 04:00 AM alarm triggered at Sub-Level 2 vault. Upon reaching, reinforced vault door was breached using thermal torch. 50 kg gold bullion missing.",
-                    "media_hash_id": "AV-REC-4412-MP4",
-                    "recording_officer": "INV-4419-TAC",
-                    "timestamp": "2026-07-22 04:30:00 UTC",
-                    "sha256_hash": "f8a92b112c3344d28e771a9901bcf331298471209e8877112233445566778899"
-                }
-            ]
-        }
+        self.db_path = os.path.abspath(db_path)
+        init_schema(self.db_path)
+        self._seed_defaults()
+
+    def _seed_defaults(self) -> None:
+        with get_connection(self.db_path) as conn:
+            cursor = conn.cursor()
+            for s in SEED_STATEMENTS:
+                cursor.execute(
+                    """
+                    INSERT OR IGNORE INTO witness_statements (
+                        statement_id, case_id, deponent_name, deponent_role,
+                        legal_type, statement_text, media_hash_id,
+                        recording_officer, timestamp, sha256_hash
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        s["statement_id"],
+                        s["case_id"],
+                        s["deponent_name"],
+                        s["deponent_role"],
+                        s["legal_type"],
+                        s["statement_text"],
+                        s["media_hash_id"],
+                        s["recording_officer"],
+                        s["timestamp"],
+                        s["sha256_hash"],
+                    ),
+                )
+            conn.commit()
 
     def record_statement(self, case_id: str, name: str, role: str, legal_type: str, text: str, officer: str) -> Dict[str, Any]:
-        """Record new witness/victim statement and compute SHA-256 seal."""
+        """Record new witness/victim statement, compute SHA-256 seal, and persist to SQLite."""
         now_ts = time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime())
         stmt_id = f"STMT-{uuid_hex()[:6].upper()}"
         sha256_hash = hashlib.sha256(f"{stmt_id}-{name}-{text}-{now_ts}".encode()).hexdigest()
@@ -59,26 +88,61 @@ class StatementLedger:
             "sha256_hash": sha256_hash
         }
 
-        if case_id not in self.statements:
-            self.statements[case_id] = []
-        self.statements[case_id].append(record)
+        with get_connection(self.db_path) as conn:
+            cursor = conn.cursor()
+            cursor.execute(
+                """
+                INSERT INTO witness_statements (
+                    statement_id, case_id, deponent_name, deponent_role,
+                    legal_type, statement_text, media_hash_id,
+                    recording_officer, timestamp, sha256_hash
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    record["statement_id"],
+                    record["case_id"],
+                    record["deponent_name"],
+                    record["deponent_role"],
+                    record["legal_type"],
+                    record["statement_text"],
+                    record["media_hash_id"],
+                    record["recording_officer"],
+                    record["timestamp"],
+                    record["sha256_hash"],
+                ),
+            )
+            conn.commit()
+
         return record
 
     def list_statements(self, case_id: str) -> List[Dict[str, Any]]:
-        """Fetch all recorded statements for case."""
-        return self.statements.get(case_id, [])
+        """Fetch all recorded statements for case from SQLite."""
+        with get_connection(self.db_path) as conn:
+            cursor = conn.cursor()
+            cursor.execute(
+                """
+                SELECT statement_id, case_id, deponent_name, deponent_role,
+                       legal_type, statement_text, media_hash_id,
+                       recording_officer, timestamp, sha256_hash
+                FROM witness_statements
+                WHERE case_id = ?
+                ORDER BY id ASC
+                """,
+                (case_id,),
+            )
+            return [dict(r) for r in cursor.fetchall()]
 
 def uuid_hex():
     import uuid
     return uuid.uuid4().hex
 
 class IndianLegalCodeRepository:
-    def __init__(self):
+    def __init__(self, db_path: str = DEFAULT_DB_PATH):
         """
         Comprehensive Indian Penal Code (IPC), Bharatiya Nyaya Sanhita (BNS),
         Special Acts, and Constitution of India Legal Library & FIR Recommender.
         """
-        self.statement_ledger = StatementLedger()
+        self.statement_ledger = StatementLedger(db_path=db_path)
 
         self.sections_db = [
             {

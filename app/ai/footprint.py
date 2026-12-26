@@ -1,32 +1,58 @@
 import cv2
 import numpy as np
-import torch
-import torchvision.models as models
-import torchvision.transforms as transforms
 from PIL import Image
 import json
 import os
 import math
-from typing import List, Dict, Any, Tuple
+from typing import List, Dict, Any, Tuple, Optional
+from app.core.compute_runtime import QUALITY_THRESHOLDS, select_execution_provider
+
+try:
+    import torch
+    import torchvision.models as models
+    import torchvision.transforms as transforms
+    _TORCHVISION_ERROR: Optional[str] = None
+except Exception as exc:
+    torch = None
+    models = None
+    transforms = None
+    _TORCHVISION_ERROR = f"{type(exc).__name__}: {exc}"
 
 class FootprintMatcher:
     def __init__(self, reference_db_path: str = None):
         """
         Latent Shoe Print Deep Metric Matcher Engine with Dynamic Gabor Tuning,
         Tread Wear Degradation & Individualizing Defect (CIC) Analysis.
+        Degrades honestly to OpenCV-only enhancement/defects if torchvision is unavailable.
         """
-        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-        backbone = models.resnet18(weights=models.ResNet18_Weights.DEFAULT)
-        self.feature_extractor = torch.nn.Sequential(*list(backbone.children())[:-1])
-        self.feature_extractor.to(self.device)
-        self.feature_extractor.eval()
+        self.embedding_status = "UNAVAILABLE"
+        self.embedding_error = _TORCHVISION_ERROR
+        self.provider_info = select_execution_provider(engine="resnet18")
+        self.execution_provider = self.provider_info["selected"]
+        self.min_similarity = QUALITY_THRESHOLDS["footprint_min_similarity"]
+        self.device = None
+        self.feature_extractor = None
+        self.transform = None
 
-        self.transform = transforms.Compose([
-            transforms.Resize((224, 224)),
-            transforms.ToTensor(),
-            transforms.Normalize(mean=[0.485, 0.456, 0.406],
-                                 std=[0.229, 0.224, 0.225])
-        ])
+        if torch is not None and models is not None and transforms is not None:
+            try:
+                self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+                backbone = models.resnet18(weights=models.ResNet18_Weights.DEFAULT)
+                self.feature_extractor = torch.nn.Sequential(*list(backbone.children())[:-1])
+                self.feature_extractor.to(self.device)
+                self.feature_extractor.eval()
+
+                self.transform = transforms.Compose([
+                    transforms.Resize((224, 224)),
+                    transforms.ToTensor(),
+                    transforms.Normalize(mean=[0.485, 0.456, 0.406],
+                                         std=[0.229, 0.224, 0.225])
+                ])
+                self.embedding_status = "READY"
+                self.embedding_error = None
+            except Exception as exc:
+                self.embedding_status = "UNAVAILABLE"
+                self.embedding_error = f"{type(exc).__name__}: {exc}"
 
         if reference_db_path is None:
             self.db_path = os.path.join(os.path.dirname(__file__), "..", "data", "reference_treads.json")
@@ -174,8 +200,11 @@ class FootprintMatcher:
             "annotated_defects_bgr": annotated_defects
         }
 
-    def extract_embedding(self, img_bgr: np.ndarray, clip_limit: float = 2.5, sigma: float = 4.0) -> np.ndarray:
+    def extract_embedding(self, img_bgr: np.ndarray, clip_limit: float = 2.5, sigma: float = 4.0) -> Optional[np.ndarray]:
         """Preprocess latent print with custom Gabor parameters & extract 512d normalized vector."""
+        if self.feature_extractor is None or self.transform is None or torch is None:
+            return None
+
         if len(img_bgr.shape) == 3:
             img_gray = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2GRAY)
         else:
@@ -238,26 +267,29 @@ class FootprintMatcher:
         wear_defects = self.extract_tread_wear_and_defects(clahe_enhanced)
 
         matches = []
-        for ref in self.reference_db:
-            ref_emb = np.array(ref["embedding"], dtype=np.float32)
-            similarity = self.compute_cosine_similarity(query_embedding, ref_emb)
-            dist = float(np.linalg.norm(query_embedding - ref_emb))
+        if query_embedding is not None:
+            for ref in self.reference_db:
+                ref_emb = np.array(ref["embedding"], dtype=np.float32)
+                similarity = self.compute_cosine_similarity(query_embedding, ref_emb)
+                dist = float(np.linalg.norm(query_embedding - ref_emb))
 
-            matches.append({
-                "shoe_id": ref["shoe_id"],
-                "brand": ref["brand"],
-                "model": ref["model"],
-                "tread_pattern_type": ref.get("pattern_type", "Omnidirectional Lug"),
-                "similarity_score": round(similarity * 100.0, 2),
-                "euclidean_distance": round(dist, 4),
-                "confidence_grade": "HIGH_MATCH" if similarity > 0.82 else ("MODERATE_MATCH" if similarity > 0.65 else "LOW_MATCH")
-            })
+                matches.append({
+                    "shoe_id": ref["shoe_id"],
+                    "brand": ref["brand"],
+                    "model": ref["model"],
+                    "tread_pattern_type": ref.get("pattern_type", "Omnidirectional Lug"),
+                    "similarity_score": round(similarity * 100.0, 2),
+                    "euclidean_distance": round(dist, 4),
+                    "confidence_grade": "HIGH_MATCH" if similarity > 0.82 else ("MODERATE_MATCH" if similarity > 0.65 else "LOW_MATCH")
+                })
 
-        matches.sort(key=lambda x: x["similarity_score"], reverse=True)
+            matches.sort(key=lambda x: x["similarity_score"], reverse=True)
         top_matches = matches[:top_k]
 
         return {
-            "query_embedding_dim": len(query_embedding),
+            "embedding_status": self.embedding_status,
+            "embedding_error": self.embedding_error,
+            "query_embedding_dim": len(query_embedding) if query_embedding is not None else 0,
             "top_matches": top_matches,
             "tread_wear_and_defects": wear_defects,
             "parameters_used": {

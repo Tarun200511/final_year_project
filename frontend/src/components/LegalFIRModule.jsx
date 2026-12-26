@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Scale, ShieldCheck, FileText, Search, Sparkles, BookOpen, Plus, User, Mic, Lock, CheckCircle, ExternalLink } from 'lucide-react';
+import { Scale, ShieldCheck, FileText, Search, Sparkles, BookOpen, Mic, Lock, CheckCircle, Bot } from 'lucide-react';
+import GroundedAgentPanel from './GroundedAgentPanel';
 
 export default function LegalFIRModule({ firRecommendation, activeCaseId = 'CASE-2026-001' }) {
   const [subTab, setSubTab] = useState('fir_form1');
@@ -144,6 +145,17 @@ export default function LegalFIRModule({ firRecommendation, activeCaseId = 'CASE
             }`}
           >
             IPC / BNS LIBRARY
+          </button>
+
+          <button
+            onClick={() => setSubTab('agent')}
+            className={`px-3 py-1.5 rounded text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+              subTab === 'agent'
+                ? 'bg-zinc-200 text-zinc-950'
+                : 'text-zinc-400 hover:text-zinc-200'
+            }`}
+          >
+            <Bot className="w-3.5 h-3.5" /> GROUNDED AGENT
           </button>
         </div>
       </div>
@@ -442,6 +454,11 @@ export default function LegalFIRModule({ firRecommendation, activeCaseId = 'CASE
             </div>
           </div>
         </div>
+      )}
+
+      {/* SUB-SECTION 4: GROUNDED LEGAL & EVIDENCE AGENT */}
+      {subTab === 'agent' && (
+        <GroundedAgentPanel activeCaseId={activeCaseId} />
       )}
     </div>
   );

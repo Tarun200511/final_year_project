@@ -1,0 +1,292 @@
+{
+  "manifest_version": "2.0.0",
+  "generated_at_utc": "2026-12-26T13:53:26Z",
+  "hash_algorithm": "SHA-256",
+  "total_entries": 39,
+  "entries": [
+    {
+      "path": "app/data/case_001_blood.jpg",
+      "sha256": "777e1dd3a0451f624509153416e40a3301c85b1bcb355b501a8545c98248d65d",
+      "size_bytes": 233460,
+      "provenance": "CURATED_FIXTURE",
+      "is_synthetic": true
+    },
+    {
+      "path": "app/data/case_001_foot.jpg",
+      "sha256": "0ffa96a80e736de563648181a3b406039ab80fb8f7f6e53279a0e7b01b0a33dd",
+      "size_bytes": 240334,
+      "provenance": "CURATED_FIXTURE",
+      "is_synthetic": true
+    },
+    {
+      "path": "app/data/case_001_scene.jpg",
+      "sha256": "cb3318fc5b79ef21938865ae68ebfcb192b1b35099af7d7d0a3112a202673607",
+      "size_bytes": 303637,
+      "provenance": "CURATED_FIXTURE",
+      "is_synthetic": true
+    },
+    {
+      "path": "app/data/case_002_blood.jpg",
+      "sha256": "5d5968d8065edd1cac9b07f8711c7da67740dcdce3bb5e7763b1c98b75f0ceb6",
+      "size_bytes": 272616,
+      "provenance": "CURATED_FIXTURE",
+      "is_synthetic": true
+    },
+    {
+      "path": "app/data/case_002_foot.jpg",
+      "sha256": "55b01f0d16b0b8ac3e304ce79e16c9662c76fcb73ed0ee8d0857c8f2e2ccc52b",
+      "size_bytes": 255971,
+      "provenance": "CURATED_FIXTURE",
+      "is_synthetic": true
+    },
+    {
+      "path": "app/data/case_002_scene.jpg",
+      "sha256": "0fa64e9b154cf57c365f06dee02a7916c1d8df9a682e1cc153352fadb35c86b1",
+      "size_bytes": 240621,
+      "provenance": "CURATED_FIXTURE",
+      "is_synthetic": true
+    },
+    {
+      "path": "app/data/case_003_blood.jpg",
+      "sha256": "308ab50717226f72ec471c6377d16ac33bad9402c18130abb177b697ab2584ae",
+      "size_bytes": 279023,
+      "provenance": "CURATED_FIXTURE",
+      "is_synthetic": true
+    },
+    {
+      "path": "app/data/case_003_foot.jpg",
+      "sha256": "d7333533f41ba0c660c8477c1b2546a1a1226eba799cefacd6140494e5922ec3",
+      "size_bytes": 246237,
+      "provenance": "CURATED_FIXTURE",
+      "is_synthetic": true
+    },
+    {
+      "path": "app/data/case_003_scene.jpg",
+      "sha256": "e0e6df68b38e8d42e5ae9a8b02020cd4d95af34394c25bb9c9c5eb5d64b3cce0",
+      "size_bytes": 365275,
+      "provenance": "CURATED_FIXTURE",
+      "is_synthetic": true
+    },
+    {
+      "path": "app/data/case_004_blood.jpg",
+      "sha256": "203eb3dd5c67bfdf68daa0502ddec6b57a3870a2e5402ebb78d80ad9aede2f4b",
+      "size_bytes": 197828,
+      "provenance": "CURATED_FIXTURE",
+      "is_synthetic": true
+    },
+    {
+      "path": "app/data/case_004_foot.jpg",
+      "sha256": "f707f8cb42ad82c7085948d4a3bf5abac843f9d802d6ca29551629892a9d40e7",
+      "size_bytes": 189189,
+      "provenance": "CURATED_FIXTURE",
+      "is_synthetic": true
+    },
+    {
+      "path": "app/data/case_004_scene.jpg",
+      "sha256": "437c8a40c0b397e494a9f144e4246e05d91d5642f0d468a57606c29a36210f22",
+      "size_bytes": 288203,
+      "provenance": "CURATED_FIXTURE",
+      "is_synthetic": true
+    },
+    {
+      "path": "app/data/case_005_blood.jpg",
+      "sha256": "2b6fb2634b96d30922f26fb89ec3ef97bdf537e19185a93f6a71510f7ebd4bb4",
+      "size_bytes": 179244,
+      "provenance": "CURATED_FIXTURE",
+      "is_synthetic": true
+    },
+    {
+      "path": "app/data/case_005_foot.jpg",
+      "sha256": "ae1e58a3afdcdd6ffd4498b7b582a48b9d7bc4f44587b573a47a335f6a905d03",
+      "size_bytes": 172894,
+      "provenance": "CURATED_FIXTURE",
+      "is_synthetic": true
+    },
+    {
+      "path": "app/data/case_005_scene.jpg",
+      "sha256": "b34216acfd121c9b468325a8245d80b0e6317b971c0507b831ddcbfe44a8aa93",
+      "size_bytes": 198994,
+      "provenance": "CURATED_FIXTURE",
+      "is_synthetic": true
+    },
+    {
+      "path": "app/data/case_006_blood.jpg",
+      "sha256": "f056ce83800ae838cd6d3a8d0b3c6cbbbd0f4fd751d04ca3d8506ff96913099f",
+      "size_bytes": 54895,
+      "provenance": "CURATED_FIXTURE",
+      "is_synthetic": true
+    },
+    {
+      "path": "app/data/case_006_foot.jpg",
+      "sha256": "e6b128ca8e03c5deca0602651c8d1066bfe120a99cb323273b23fbb5c331b4af",
+      "size_bytes": 46938,
+      "provenance": "CURATED_FIXTURE",
+      "is_synthetic": true
+    },
+    {
+      "path": "app/data/case_006_scene.jpg",
+      "sha256": "2c8bc429f4678cd9a2d9ee6092a691a319f116caf7f48b39ef78c075abb76c60",
+      "size_bytes": 50872,
+      "provenance": "CURATED_FIXTURE",
+      "is_synthetic": true
+    },
+    {
+      "path": "app/data/case_007_blood.jpg",
+      "sha256": "195fa0d9e54a569a3a52304fa77296d1a66ea3e09fad6b6b6ef7b0a37c1807d1",
+      "size_bytes": 142707,
+      "provenance": "CURATED_FIXTURE",
+      "is_synthetic": true
+    },
+    {
+      "path": "app/data/case_007_foot.jpg",
+      "sha256": "8615b41c63caf60714cf517f46a4dd12a47053b965ac41321864f04c0ea4036c",
+      "size_bytes": 145817,
+      "provenance": "CURATED_FIXTURE",
+      "is_synthetic": true
+    },
+    {
+      "path": "app/data/case_007_scene.jpg",
+      "sha256": "c512d3c4d2f476f49a72524cc70ea6f124c27fd7f284e29cb6d9282199a90dca",
+      "size_bytes": 178817,
+      "provenance": "CURATED_FIXTURE",
+      "is_synthetic": true
+    },
+    {
+      "path": "app/data/case_008_blood.jpg",
+      "sha256": "8705a04961a0d20995775b87e16b5bae5ede762c20e603164d63b248a5f80f37",
+      "size_bytes": 218916,
+      "provenance": "CURATED_FIXTURE",
+      "is_synthetic": true
+    },
+    {
+      "path": "app/data/case_008_foot.jpg",
+      "sha256": "02349e2c5af32002b842c4846165999214b88814e8c460477814f12093dbad45",
+      "size_bytes": 241335,
+      "provenance": "CURATED_FIXTURE",
+      "is_synthetic": true
+    },
+    {
+      "path": "app/data/case_008_scene.jpg",
+      "sha256": "a32ff198317393d374468c7161594f667fc0ab5f19049e4066a4ea0f7c1d6177",
+      "size_bytes": 241442,
+      "provenance": "CURATED_FIXTURE",
+      "is_synthetic": true
+    },
+    {
+      "path": "app/data/case_009_blood.jpg",
+      "sha256": "bd6add71d87642e3eca0f5483e856e7adeb99f624d43ea262d304760a3006c85",
+      "size_bytes": 141830,
+      "provenance": "CURATED_FIXTURE",
+      "is_synthetic": true
+    },
+    {
+      "path": "app/data/case_009_foot.jpg",
+      "sha256": "8ec666d67fdc1e25f78cbbb64e9978e86792444bd4f38d82150940fa2955c383",
+      "size_bytes": 185791,
+      "provenance": "CURATED_FIXTURE",
+      "is_synthetic": true
+    },
+    {
+      "path": "app/data/case_009_scene.jpg",
+      "sha256": "aee362ee2d9188d6392ffbe75dd2f23e6a67551af4372f0c487e44c6e148dae5",
+      "size_bytes": 114659,
+      "provenance": "CURATED_FIXTURE",
+      "is_synthetic": true
+    },
+    {
+      "path": "app/data/sample_bloodstain_spatter.jpg",
+      "sha256": "777e1dd3a0451f624509153416e40a3301c85b1bcb355b501a8545c98248d65d",
+      "size_bytes": 233460,
+      "provenance": "SYNTHETIC_AUGMENTED",
+      "is_synthetic": true
+    },
+    {
+      "path": "app/data/sample_crime_scene.jpg",
+      "sha256": "cb3318fc5b79ef21938865ae68ebfcb192b1b35099af7d7d0a3112a202673607",
+      "size_bytes": 303637,
+      "provenance": "SYNTHETIC_AUGMENTED",
+      "is_synthetic": true
+    },
+    {
+      "path": "app/data/sample_latent_footprint.jpg",
+      "sha256": "0ffa96a80e736de563648181a3b406039ab80fb8f7f6e53279a0e7b01b0a33dd",
+      "size_bytes": 240334,
+      "provenance": "SYNTHETIC_AUGMENTED",
+      "is_synthetic": true
+    },
+    {
+      "path": "app/data/reference_treads.json",
+      "sha256": "83f43457ce270fe22468c3391e912cec314ecffc2632eee4c02e76bd6ba7b087",
+      "size_bytes": 90515,
+      "provenance": "CURATED_FIXTURE",
+      "is_synthetic": true,
+      "schema_version": "2.0.0"
+    },
+    {
+      "path": "yolov8n.pt",
+      "sha256": "f59b3d833e2ff32e194b5bb8e08d211dc7c5bdf144b90d2c8412c47ccfc83b36",
+      "size_bytes": 6549796,
+      "provenance": "ultralytics_pretrained_weights",
+      "is_synthetic": false
+    },
+    {
+      "path": "app/legal/indian_legal_code.py",
+      "sha256": "4b63d49a0a939c21949d5d80e2df24096e4fb21a04cd998580122716887b2c1e",
+      "size_bytes": 15817,
+      "provenance": "curated_indian_legal_fixtures",
+      "is_synthetic": false
+    },
+    {
+      "path": "app/data/cases/case_repository.py",
+      "sha256": "81ea91da72dce68b1b1f53d8c6c9678a028510ff6bec5da4121bb4350654a5b2",
+      "size_bytes": 48632,
+      "provenance": "CURATED_FIXTURE",
+      "is_synthetic": true
+    },
+    {
+      "path": "app/data/generated/demo/demo_scene.jpg",
+      "sha256": "00bf4d015d717272330763371f1dcb1766699a6449d1761255a3bad383e88ebc",
+      "size_bytes": 92634,
+      "provenance": "SYNTHETIC_AUGMENTED",
+      "is_synthetic": true,
+      "split": "demo",
+      "seed": 2026
+    },
+    {
+      "path": "app/data/generated/demo/split_metadata.json",
+      "sha256": "53ea6ffe20172abce5d7d61488b2b2e65daba39f04a0eae56276c4da1eedb754",
+      "size_bytes": 2066,
+      "provenance": "SYNTHETIC_AUGMENTED",
+      "is_synthetic": true,
+      "split": "demo",
+      "seed": 2026
+    },
+    {
+      "path": "app/data/generated/demo/crops/face_crop.jpg",
+      "sha256": "5aab275b736b5d7638bf898bf81c2cddefaa98acaac3ccd065a30c2186eda0f3",
+      "size_bytes": 9910,
+      "provenance": "SYNTHETIC_AUGMENTED",
+      "is_synthetic": true,
+      "split": "demo",
+      "seed": 2026
+    },
+    {
+      "path": "app/data/generated/demo/crops/plate_crop.jpg",
+      "sha256": "da9f119bcbb0acb2436ef086bd6782d880519fc035806c8430bfc32022c4ee4e",
+      "size_bytes": 8749,
+      "provenance": "SYNTHETIC_AUGMENTED",
+      "is_synthetic": true,
+      "split": "demo",
+      "seed": 2026
+    },
+    {
+      "path": "app/data/generated/demo/crops/tread_crop.jpg",
+      "sha256": "38457a8a7d74d1d9389dc61b51f9c9b6724c37d803eac550d4ad9f5888ce4e2c",
+      "size_bytes": 16208,
+      "provenance": "SYNTHETIC_AUGMENTED",
+      "is_synthetic": true,
+      "split": "demo",
+      "seed": 2026
+    }
+  ]
+}

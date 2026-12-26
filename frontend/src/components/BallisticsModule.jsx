@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
-import { Target, Zap, ShieldAlert, Compass, Flame, MapPin, ChevronDown, ChevronRight } from 'lucide-react';
+import React from 'react';
+import { Target, Zap, ShieldAlert, Compass, Flame, MapPin } from 'lucide-react';
+import BallisticsDecayChart from './charts/BallisticsDecayChart';
 
 // ─── SVG Trajectory Arc ───────────────────────────────────────────────────────
-function TrajectoryArc({ entry_angle_deg, azimuth_deg, flight_distance_m, calibre }) {
+function TrajectoryArc({ entry_angle_deg, flight_distance_m, calibre }) {
   const W = 420, H = 220;
   const pad = 30;
 
@@ -115,8 +116,6 @@ function CasingEllipse({ zone }) {
 }
 
 export default function BallisticsModule({ ballisticsData }) {
-  const [casingOpen, setCasingOpen] = useState(true);
-
   if (!ballisticsData) return (
     <div className="bg-slate-900 border border-slate-800 p-10 rounded-xl text-center space-y-3">
       <Target className="w-10 h-10 text-slate-700 mx-auto" />
@@ -171,8 +170,21 @@ export default function BallisticsModule({ ballisticsData }) {
         <div className="text-xs text-slate-400 uppercase tracking-widest font-bold border-b border-slate-800 pb-2 flex items-center gap-2">
           <Zap className="w-4 h-4 text-amber-400" /> SIMULATED 3D PROJECTILE FLIGHT TRAJECTORY — {calibre} ROUND
         </div>
-        <TrajectoryArc entry_angle_deg={entry_angle_deg} azimuth_deg={azimuth_deg}
+        <TrajectoryArc entry_angle_deg={entry_angle_deg}
           flight_distance_m={flight_distance_m} calibre={calibre} />
+      </div>
+
+      {/* Velocity/KE Decay Curves & Casing Contour */}
+      <div className="bg-slate-900 border border-slate-800 p-4 rounded-xl space-y-2">
+        <div className="flex items-center justify-between text-xs text-slate-400 uppercase tracking-widest font-bold border-b border-slate-800 pb-2">
+          <span>VELOCITY &amp; KINETIC ENERGY DECAY + CASING CONTOUR</span>
+          {ballisticsData.euler_vs_rk4_position_error_mm !== undefined && (
+            <span className="text-[10px] text-zinc-400 font-normal tabular-nums">
+              Euler vs RK4 drift: {ballisticsData.euler_vs_rk4_position_error_mm} mm
+            </span>
+          )}
+        </div>
+        <BallisticsDecayChart ballisticsData={ballisticsData} />
       </div>
 
       {/* Metrics Grid */}

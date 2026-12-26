@@ -1,0 +1,299 @@
+{
+  "schema_version": "1.0.0",
+  "description": "Schema-versioned API contract replay fixtures for ForensiX Phase 12 regression checks.",
+  "disallow_nan_inf": true,
+  "contracts": {
+    "health": {
+      "method": "GET",
+      "path": "/api/v1/health",
+      "required_keys": ["status", "max_upload_bytes", "executor_shutdown", "workers"],
+      "non_null_keys": ["status", "max_upload_bytes", "executor_shutdown", "workers"],
+      "types": {
+        "status": "str",
+        "max_upload_bytes": "int",
+        "executor_shutdown": "bool",
+        "workers": "int"
+      }
+    },
+    "cases_list": {
+      "method": "GET",
+      "path": "/api/v1/cases/list",
+      "required_keys": ["total_cases", "cases"],
+      "non_null_keys": ["total_cases", "cases"],
+      "types": {
+        "total_cases": "int",
+        "cases": "list"
+      }
+    },
+    "case_details": {
+      "method": "GET",
+      "path": "/api/v1/cases/CASE-2026-001",
+      "required_keys": [
+        "case_metadata",
+        "warrant_certificate",
+        "fir_recommendation",
+        "recorded_statements",
+        "alpr_reconnaissance",
+        "face_intelligence",
+        "custody_ledger_summary",
+        "citations",
+        "grounded_claims",
+        "pillar_1_bpa",
+        "pillar_2_footprint",
+        "pillar_3_evidence_graph",
+        "pillar_5_ballistics",
+        "pillar_6_suspect_profiler",
+        "pillar_7_lidar_scan"
+      ],
+      "non_null_keys": [
+        "case_metadata",
+        "warrant_certificate",
+        "citations",
+        "grounded_claims",
+        "custody_ledger_summary"
+      ],
+      "types": {
+        "case_metadata": "dict",
+        "warrant_certificate": "dict",
+        "citations": "list",
+        "grounded_claims": "list",
+        "custody_ledger_summary": "list"
+      }
+    },
+    "warrant_unavailable": {
+      "method": "GET",
+      "path": "/api/v1/warrant/CASE-UNKNOWN-999",
+      "expected_status": 404,
+      "required_keys": ["case_id", "status", "warrant_number", "message"],
+      "non_null_keys": ["case_id", "status", "message"],
+      "types": {
+        "case_id": "str",
+        "status": "str",
+        "message": "str"
+      }
+    },
+    "custody_logs": {
+      "method": "GET",
+      "path": "/api/v1/custody/logs",
+      "required_keys": ["total_records", "ledger", "grounding_status", "citations"],
+      "non_null_keys": ["total_records", "ledger", "grounding_status", "citations"],
+      "types": {
+        "total_records": "int",
+        "ledger": "list",
+        "grounding_status": "str",
+        "citations": "list"
+      }
+    },
+    "custody_chain_verify": {
+      "method": "GET",
+      "path": "/api/v1/custody/chain/verify",
+      "required_keys": [
+        "status",
+        "valid",
+        "total_entries",
+        "chain_head_hash",
+        "signature_alg",
+        "key_mode",
+        "broken_seq",
+        "reason"
+      ],
+      "non_null_keys": ["status", "valid", "total_entries", "chain_head_hash", "key_mode"],
+      "types": {
+        "status": "str",
+        "valid": "bool",
+        "total_entries": "int",
+        "chain_head_hash": "str",
+        "key_mode": "str"
+      }
+    },
+    "compute_stats": {
+      "method": "GET",
+      "path": "/api/v1/compute/stats",
+      "required_keys": ["max_workers", "is_shutdown", "cache", "thresholds", "providers"],
+      "non_null_keys": ["max_workers", "is_shutdown", "cache", "thresholds", "providers"],
+      "types": {
+        "max_workers": "int",
+        "is_shutdown": "bool",
+        "cache": "dict",
+        "thresholds": "dict",
+        "providers": "dict"
+      }
+    },
+    "agent_query": {
+      "method": "POST",
+      "path": "/api/v1/agent/query",
+      "required_keys": [
+        "status",
+        "answer",
+        "claims",
+        "citations",
+        "missing_evidence",
+        "provider_mode",
+        "retrieval_count",
+        "top_score"
+      ],
+      "non_null_keys": ["status", "answer", "claims", "citations", "provider_mode", "top_score"],
+      "types": {
+        "status": "str",
+        "answer": "str",
+        "claims": "list",
+        "citations": "list",
+        "provider_mode": "str",
+        "top_score": "number"
+      }
+    },
+    "agent_investigate": {
+      "method": "POST",
+      "path": "/api/v1/agent/investigate",
+      "required_keys": [
+        "run_id",
+        "case_id",
+        "question",
+        "status",
+        "confidence_cap",
+        "planned_tools",
+        "trace",
+        "claims",
+        "contradictions",
+        "missing_evidence",
+        "retries_used",
+        "created_at"
+      ],
+      "non_null_keys": ["run_id", "case_id", "status", "confidence_cap", "trace", "created_at"],
+      "types": {
+        "run_id": "str",
+        "case_id": "str",
+        "status": "str",
+        "confidence_cap": "number",
+        "planned_tools": "list",
+        "trace": "list",
+        "claims": "list",
+        "contradictions": "list"
+      }
+    },
+    "ballistics_analyze": {
+      "method": "POST",
+      "path": "/api/v1/ballistics/analyze",
+      "required_keys": [
+        "calibre",
+        "flight_distance_m",
+        "muzzle_velocity_ms",
+        "terminal_velocity_ms",
+        "initial_kinetic_energy_j",
+        "terminal_kinetic_energy_j",
+        "velocity_profile_ms",
+        "casing_ejection_zone",
+        "telemetry"
+      ],
+      "non_null_keys": [
+        "calibre",
+        "flight_distance_m",
+        "muzzle_velocity_ms",
+        "terminal_velocity_ms",
+        "velocity_profile_ms",
+        "telemetry"
+      ],
+      "types": {
+        "calibre": "str",
+        "flight_distance_m": "number",
+        "velocity_profile_ms": "list",
+        "telemetry": "dict"
+      }
+    },
+    "lidar_scan": {
+      "method": "POST",
+      "path": "/api/v1/lidar/scan",
+      "required_keys": [
+        "total_lidar_points",
+        "raw_point_count",
+        "downsampled_point_count",
+        "source_format",
+        "provenance",
+        "point_cloud_nodes",
+        "chunk",
+        "telemetry"
+      ],
+      "non_null_keys": ["total_lidar_points", "provenance", "point_cloud_nodes", "telemetry"],
+      "types": {
+        "total_lidar_points": "int",
+        "provenance": "str",
+        "point_cloud_nodes": "list",
+        "telemetry": "dict"
+      }
+    },
+    "bpa_analyze": {
+      "method": "POST",
+      "path": "/api/v1/bpa/analyze",
+      "required_keys": [
+        "evidence_custody",
+        "droplet_count",
+        "droplets",
+        "area_of_origin_3d",
+        "fluid_summary",
+        "annotated_image_url",
+        "telemetry"
+      ],
+      "non_null_keys": ["evidence_custody", "droplet_count", "droplets", "area_of_origin_3d", "telemetry"],
+      "types": {
+        "evidence_custody": "dict",
+        "droplet_count": "int",
+        "droplets": "list",
+        "area_of_origin_3d": "dict",
+        "telemetry": "dict"
+      }
+    },
+    "footprint_match": {
+      "method": "POST",
+      "path": "/api/v1/footprint/match",
+      "required_keys": [
+        "evidence_custody",
+        "embedding_status",
+        "all_matches",
+        "tread_wear_and_defects",
+        "shoe_physical_metrics",
+        "clahe_url",
+        "gabor_url",
+        "defects_url",
+        "telemetry"
+      ],
+      "non_null_keys": ["evidence_custody", "embedding_status", "tread_wear_and_defects", "telemetry"],
+      "types": {
+        "evidence_custody": "dict",
+        "embedding_status": "str",
+        "all_matches": "list",
+        "telemetry": "dict"
+      }
+    },
+    "alpr_recognize": {
+      "method": "POST",
+      "path": "/api/v1/alpr/recognize",
+      "required_keys": [
+        "ocr_engine",
+        "status",
+        "registry_match",
+        "match_source",
+        "citations",
+        "telemetry"
+      ],
+      "non_null_keys": ["ocr_engine", "status", "registry_match", "match_source", "telemetry"],
+      "types": {
+        "ocr_engine": "str",
+        "status": "str",
+        "registry_match": "bool",
+        "match_source": "str",
+        "telemetry": "dict"
+      }
+    },
+    "manifest_verify": {
+      "method": "GET",
+      "path": "/api/v1/manifest/verify",
+      "required_keys": ["status", "verified_count", "total_entries"],
+      "non_null_keys": ["status", "verified_count", "total_entries"],
+      "types": {
+        "status": "str",
+        "verified_count": "int",
+        "total_entries": "int"
+      }
+    }
+  }
+}

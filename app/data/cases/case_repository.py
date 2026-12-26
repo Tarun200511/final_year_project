@@ -1,13 +1,17 @@
 import os
 import json
+import time
+import copy
 from typing import List, Dict, Any
+from app.core.db import DEFAULT_DB_PATH, get_connection, init_schema
 
 class CaseRepository:
-    def __init__(self):
+    def __init__(self, db_path: str = DEFAULT_DB_PATH):
         """
         Pre-Packaged Forensic Crime Scene Casefile Repository.
-        Provides 9 complete, realistic crime scene casefiles with comprehensive intelligence dossiers.
+        Provides 9 complete, realistic crime scene casefiles with SQLite-persisted notes.
         """
+        self.db_path = os.path.abspath(db_path)
         self.cases = {
             "CASE-2026-001": {
                 "case_id": "CASE-2026-001",
@@ -371,8 +375,299 @@ class CaseRepository:
                     {"id": "NOTE-2", "timestamp": "2026-08-19 04:00 UTC", "author": "INV-9906-DLI", "text": "Skechers Work Composite Toe size UK-10 — right lateral side-wall cut defect confirmed unique individualizing characteristic. 88.7% deep metric match score."},
                     {"id": "NOTE-3", "timestamp": "2026-08-19 05:30 UTC", "author": "INV-9906-DLI", "text": "48 kg methamphetamine confirmed by GC-MS analysis. Interpol Red Notice issued. NDPS Act Sec 21 + Arms Act Sec 25 + IPC 120B applicable. NCB, ANC, and DRI jointly handling."}
                 ]
+            },
+            "CASE-2026-010": {
+                "case_id": "CASE-2026-010",
+                "title": "Low-Light Parking Garage Ambush",
+                "location": "Sector 18 Underground Parking B2, Noida, UP",
+                "gps_coordinates": "28.5706° N, 77.3261° E",
+                "date": "2026-09-02",
+                "type": "ASSAULT_MULTI_ACTOR",
+                "provenance": "SYNTHETIC_AUGMENTED",
+                "is_synthetic": True,
+                "evidence_completeness": "COMPLETE",
+                "missing_artifacts": [],
+                "lighting_condition": "LOW_LIGHT_SODIUM_GLARE",
+                "occlusion_level": "MODERATE",
+                "actor_count": 2,
+                "domain_tags": ["physical", "low_light", "multi_actor"],
+                "description": "Two-actor low-light ambush between concrete pillars. Headlight glare and deep pillar shadows degrade CCTV quality; blunt-force spatter and partial boot prints documented.",
+                "investigator": "INV-1010-NOI",
+                "surface_type": "vertical_wall",
+                "sample_blood_image": "case_001_blood.jpg",
+                "sample_foot_image": "case_001_foot.jpg",
+                "sample_scene_image": "case_001_scene.jpg",
+                "pathology": {"victim_id": "VIC-1010-A", "victim_age": 31, "victim_gender": "Male", "blood_type": "O Positive (O+)", "estimated_tod": "N/A — Non-Fatal", "cause_of_death": "N/A (Hospitalized)", "wound_morphology": "Blunt parietal laceration, 3.5 cm"},
+                "ballistics_dossier": {"weapon_recovered": "Steel Pipe (60 cm)", "firearm_calibre": "N/A", "serial_number": "N/A", "rifling_twist_rate": "N/A"},
+                "environmental_telemetry": {"ambient_temperature_c": 27.1, "relative_humidity_percent": 68, "surface_porosity_index": 0.42, "surface_material": "Painted Concrete Pillar", "airflow_velocity_ms": 0.2},
+                "notes": [
+                    {"id": "NOTE-1", "timestamp": "2026-09-02 22:15 IST", "author": "INV-1010-NOI", "text": "T0: Actor 1 blocks egress lane; T1: Actor 2 approaches from shadowed bay B2-14."}
+                ]
+            },
+            "CASE-2026-011": {
+                "case_id": "CASE-2026-011",
+                "title": "Monsoon Overpass Hit-and-Run",
+                "location": "Eastern Express Highway Flyover, Thane, MH",
+                "gps_coordinates": "19.2183° N, 72.9781° E",
+                "date": "2026-09-05",
+                "type": "VEHICULAR_HIT_AND_RUN",
+                "provenance": "SYNTHETIC_AUGMENTED",
+                "is_synthetic": True,
+                "evidence_completeness": "COMPLETE",
+                "missing_artifacts": [],
+                "lighting_condition": "RAIN_MOTION_BLUR",
+                "occlusion_level": "HIGH",
+                "actor_count": 2,
+                "domain_tags": ["physical", "weather_degraded", "alpr_challenge"],
+                "description": "Heavy monsoon rain and headlight streaks occlude vehicle plate capture on overpass camera. Transfer stains and skid debris collected.",
+                "investigator": "INV-1111-THN",
+                "surface_type": "horizontal_floor",
+                "sample_blood_image": "case_002_blood.jpg",
+                "sample_foot_image": "case_002_foot.jpg",
+                "sample_scene_image": "case_002_scene.jpg",
+                "pathology": {"victim_id": "VIC-1111-B", "victim_age": 39, "victim_gender": "Male", "blood_type": "B Positive (B+)", "estimated_tod": "N/A — Non-Fatal", "cause_of_death": "N/A (Orthopedic trauma)", "wound_morphology": "Road rash and blunt femur fracture"},
+                "ballistics_dossier": {"weapon_recovered": "Vehicle bumper fragment", "firearm_calibre": "N/A", "serial_number": "N/A", "rifling_twist_rate": "N/A"},
+                "environmental_telemetry": {"ambient_temperature_c": 25.0, "relative_humidity_percent": 96, "surface_porosity_index": 0.12, "surface_material": "Wet Asphalt", "airflow_velocity_ms": 5.4},
+                "notes": [
+                    {"id": "NOTE-1", "timestamp": "2026-09-05 21:05 IST", "author": "INV-1111-THN", "text": "Rain streaks reduce OCR visibility; manual frame review flagged."}
+                ]
+            },
+            "CASE-2026-012": {
+                "case_id": "CASE-2026-012",
+                "title": "ATM Skimming & Physical Tamper",
+                "location": "MG Road Bank Kiosk #4, Bengaluru, KA",
+                "gps_coordinates": "12.9756° N, 77.6066° E",
+                "date": "2026-09-09",
+                "type": "HYBRID_CYBER_PHYSICAL_FRAUD",
+                "provenance": "SYNTHETIC_AUGMENTED",
+                "is_synthetic": True,
+                "evidence_completeness": "COMPLETE",
+                "missing_artifacts": [],
+                "lighting_condition": "FLUORESCENT_INDOOR",
+                "occlusion_level": "LOW",
+                "actor_count": 2,
+                "domain_tags": ["cyber_it", "physical", "it_act_66d"],
+                "description": "Hybrid IT Act Sec 66D and IPC 420 investigation: physical card skimmer overlay installed on kiosk fascia combined with Bluetooth credential exfiltration.",
+                "investigator": "INV-1212-BLR",
+                "surface_type": "horizontal_floor",
+                "sample_blood_image": "case_004_blood.jpg",
+                "sample_foot_image": "case_004_foot.jpg",
+                "sample_scene_image": "case_004_scene.jpg",
+                "pathology": {"victim_id": "N/A_PROPERTY_CYBER", "victim_age": "N/A", "victim_gender": "N/A", "blood_type": "N/A", "estimated_tod": "N/A", "cause_of_death": "N/A (No injury)", "wound_morphology": "N/A"},
+                "ballistics_dossier": {"weapon_recovered": "ESP32 Skimmer Overlay + Pinhole Camera", "firearm_calibre": "N/A", "serial_number": "MAC-UNREGISTERED", "rifling_twist_rate": "N/A"},
+                "environmental_telemetry": {"ambient_temperature_c": 22.8, "relative_humidity_percent": 52, "surface_porosity_index": 0.04, "surface_material": "Ceramic Kiosk Tile", "airflow_velocity_ms": 0.3},
+                "notes": [
+                    {"id": "NOTE-1", "timestamp": "2026-09-09 09:40 IST", "author": "INV-1212-BLR", "text": "Skimmer PCB seized; IT Act 66D + IPC 420 logs correlated with kiosk door entry."}
+                ]
+            },
+            "CASE-2026-013": {
+                "case_id": "CASE-2026-013",
+                "title": "Data Center Server-Room Sabotage",
+                "location": "HITEC City Colocation Hall C, Hyderabad, TS",
+                "gps_coordinates": "17.4483° N, 78.3915° E",
+                "date": "2026-09-12",
+                "type": "HYBRID_CYBER_PHYSICAL_SABOTAGE",
+                "provenance": "SYNTHETIC_AUGMENTED",
+                "is_synthetic": True,
+                "evidence_completeness": "COMPLETE",
+                "missing_artifacts": [],
+                "lighting_condition": "COLD_AISLE_LED_BACKLIT",
+                "occlusion_level": "MODERATE",
+                "actor_count": 2,
+                "domain_tags": ["cyber_it", "physical", "insider_threat"],
+                "description": "Cloned RFID badge entry followed by physical fiber cut and unauthorized USB log-wiping script on rack C-12.",
+                "investigator": "INV-1313-HYD",
+                "surface_type": "horizontal_floor",
+                "sample_blood_image": "case_002_blood.jpg",
+                "sample_foot_image": "case_002_foot.jpg",
+                "sample_scene_image": "case_002_scene.jpg",
+                "pathology": {"victim_id": "N/A_CYBER_INFRA", "victim_age": "N/A", "victim_gender": "N/A", "blood_type": "N/A", "estimated_tod": "N/A", "cause_of_death": "N/A", "wound_morphology": "N/A"},
+                "ballistics_dossier": {"weapon_recovered": "Fiber Shears + Hardware Keylogger", "firearm_calibre": "N/A", "serial_number": "USB-VID-DEAD", "rifling_twist_rate": "N/A"},
+                "environmental_telemetry": {"ambient_temperature_c": 18.0, "relative_humidity_percent": 38, "surface_porosity_index": 0.02, "surface_material": "Raised Anti-Static Steel Floor", "airflow_velocity_ms": 2.4},
+                "notes": [
+                    {"id": "NOTE-1", "timestamp": "2026-09-12 03:20 IST", "author": "INV-1313-HYD", "text": "T0: RFID clone swipe; T1: Rack C-12 opened; T2: Fiber trunk severed."}
+                ]
+            },
+            "CASE-2026-014": {
+                "case_id": "CASE-2026-014",
+                "title": "Crowded Bazaar Assault & Escape",
+                "location": "Chandni Chowk Lane 7, New Delhi",
+                "gps_coordinates": "28.6506° N, 77.2303° E",
+                "date": "2026-09-15",
+                "type": "ASSAULT_CROWD_OCCLUSION",
+                "provenance": "SYNTHETIC_AUGMENTED",
+                "is_synthetic": True,
+                "evidence_completeness": "COMPLETE",
+                "missing_artifacts": [],
+                "lighting_condition": "MIXED_OVERHEAD_SHADOW",
+                "occlusion_level": "HIGH",
+                "actor_count": 3,
+                "domain_tags": ["physical", "occlusion", "multi_actor"],
+                "description": "Three-actor altercation inside crowded market alley with heavy bystander occlusion across overhead camera feeds.",
+                "investigator": "INV-1414-DEL",
+                "surface_type": "vertical_wall",
+                "sample_blood_image": "case_001_blood.jpg",
+                "sample_foot_image": "case_003_foot.jpg",
+                "sample_scene_image": "case_001_scene.jpg",
+                "pathology": {"victim_id": "VIC-1414-C", "victim_age": 26, "victim_gender": "Male", "blood_type": "A Positive (A+)", "estimated_tod": "N/A — Non-Fatal", "cause_of_death": "N/A", "wound_morphology": "Defensive slash wound on left forearm"},
+                "ballistics_dossier": {"weapon_recovered": "Folding Knife (12 cm)", "firearm_calibre": "N/A", "serial_number": "N/A", "rifling_twist_rate": "N/A"},
+                "environmental_telemetry": {"ambient_temperature_c": 33.4, "relative_humidity_percent": 61, "surface_porosity_index": 0.58, "surface_material": "Weathered Lime Plaster Wall", "airflow_velocity_ms": 0.7},
+                "notes": [
+                    {"id": "NOTE-1", "timestamp": "2026-09-15 19:50 IST", "author": "INV-1414-DEL", "text": "3 distinct actors tracked across disjoint segments due to crowd occlusion."}
+                ]
+            },
+            "CASE-2026-015": {
+                "case_id": "CASE-2026-015",
+                "title": "Foggy Highway Toll Plaza Standoff",
+                "location": "NH-48 Kherki Daula Toll Plaza, Gurugram, HR",
+                "gps_coordinates": "28.3956° N, 76.9822° E",
+                "date": "2026-09-19",
+                "type": "FIREARM_MULTI_ACTOR_HIGHWAY",
+                "provenance": "SYNTHETIC_AUGMENTED",
+                "is_synthetic": True,
+                "evidence_completeness": "COMPLETE",
+                "missing_artifacts": [],
+                "lighting_condition": "DENSE_FOG_BACKLIT",
+                "occlusion_level": "HIGH",
+                "actor_count": 3,
+                "domain_tags": ["physical", "ballistics", "multi_actor", "weather_degraded"],
+                "description": "Early-morning dense fog standoff with two firearm discharges, high-beam glare washing out toll cameras, and rapid multi-lane egress.",
+                "investigator": "INV-1515-GGN",
+                "surface_type": "vertical_wall",
+                "sample_blood_image": "case_003_blood.jpg",
+                "sample_foot_image": "case_003_foot.jpg",
+                "sample_scene_image": "case_003_scene.jpg",
+                "pathology": {"victim_id": "VIC-1515-D", "victim_age": 35, "victim_gender": "Male", "blood_type": "O Negative (O-)", "estimated_tod": "N/A — Non-Fatal", "cause_of_death": "N/A (Shoulder grazing wound)", "wound_morphology": "Superficial ballistic graze"},
+                "ballistics_dossier": {"weapon_recovered": "2x 9mm Brass Casings", "firearm_calibre": "9x19mm Parabellum", "serial_number": "UNRECOVERED", "rifling_twist_rate": "Unknown"},
+                "environmental_telemetry": {"ambient_temperature_c": 14.2, "relative_humidity_percent": 94, "surface_porosity_index": 0.35, "surface_material": "Reinforced Toll Booth Concrete", "airflow_velocity_ms": 1.6},
+                "notes": [
+                    {"id": "NOTE-1", "timestamp": "2026-09-19 05:15 IST", "author": "INV-1515-GGN", "text": "Fog visibility < 25m; ballistic casings mapped to Lane 4 egress apron."}
+                ]
+            },
+            "CASE-2026-016": {
+                "case_id": "CASE-2026-016",
+                "title": "Abandoned Mill — Missing Footwear Cast",
+                "location": "Lower Parel Textile Mill Annex, Mumbai, MH",
+                "gps_coordinates": "18.9977° N, 72.8376° E",
+                "date": "2026-09-22",
+                "type": "INCOMPLETE_EVIDENCE_FOLDER",
+                "provenance": "SYNTHETIC_AUGMENTED",
+                "is_synthetic": True,
+                "evidence_completeness": "INCOMPLETE_EVIDENCE",
+                "missing_artifacts": ["sample_foot_image"],
+                "lighting_condition": "LOW_LIGHT_AMBIENT",
+                "occlusion_level": "MODERATE",
+                "actor_count": 1,
+                "domain_tags": ["physical", "edge_case", "incomplete_evidence"],
+                "description": "Edge-case folder intentionally missing latent footwear image to verify graceful UNAVAILABLE provenance flags without fabricated shoe dimensions.",
+                "investigator": "INV-1616-MUM",
+                "surface_type": "vertical_wall",
+                "sample_blood_image": "case_001_blood.jpg",
+                "sample_foot_image": None,
+                "sample_scene_image": "case_001_scene.jpg",
+                "pathology": {"victim_id": "UNKNOWN_MILL", "victim_age": "Unknown", "victim_gender": "Unknown", "blood_type": "Pending lab", "estimated_tod": "Pending", "cause_of_death": "Under investigation", "wound_morphology": "Pending"},
+                "ballistics_dossier": {"weapon_recovered": "None recovered", "firearm_calibre": "N/A", "serial_number": "N/A", "rifling_twist_rate": "N/A"},
+                "environmental_telemetry": {"ambient_temperature_c": 29.0, "relative_humidity_percent": 79, "surface_porosity_index": 0.62, "surface_material": "Aged Brick", "airflow_velocity_ms": 0.5},
+                "notes": [
+                    {"id": "NOTE-1", "timestamp": "2026-09-22 14:10 IST", "author": "INV-1616-MUM", "text": "INCOMPLETE_EVIDENCE: Floor dust disturbed; no usable footwear impression collected."}
+                ]
+            },
+            "CASE-2026-017": {
+                "case_id": "CASE-2026-017",
+                "title": "Harbor Container — Missing Blood Sample",
+                "location": "JNPT Container Yard 9, Navi Mumbai, MH",
+                "gps_coordinates": "18.9490° N, 72.9512° E",
+                "date": "2026-09-24",
+                "type": "INCOMPLETE_EVIDENCE_FOLDER",
+                "provenance": "SYNTHETIC_AUGMENTED",
+                "is_synthetic": True,
+                "evidence_completeness": "INCOMPLETE_EVIDENCE",
+                "missing_artifacts": ["sample_blood_image"],
+                "lighting_condition": "HARSH_OVERHEAD_FLOOD",
+                "occlusion_level": "LOW",
+                "actor_count": 1,
+                "domain_tags": ["physical", "edge_case", "incomplete_evidence"],
+                "description": "Edge-case folder intentionally missing biological/spatter imagery to confirm BPA modules abstain cleanly when bloodstain evidence is absent.",
+                "investigator": "INV-1717-NVM",
+                "surface_type": "horizontal_floor",
+                "sample_blood_image": None,
+                "sample_foot_image": "case_002_foot.jpg",
+                "sample_scene_image": "case_002_scene.jpg",
+                "pathology": {"victim_id": "N/A_NO_BIO", "victim_age": "N/A", "victim_gender": "N/A", "blood_type": "N/A", "estimated_tod": "N/A", "cause_of_death": "N/A", "wound_morphology": "N/A"},
+                "ballistics_dossier": {"weapon_recovered": "Bolt Cutter", "firearm_calibre": "N/A", "serial_number": "N/A", "rifling_twist_rate": "N/A"},
+                "environmental_telemetry": {"ambient_temperature_c": 30.2, "relative_humidity_percent": 86, "surface_porosity_index": 0.08, "surface_material": "Corrugated Steel Floor", "airflow_velocity_ms": 4.1},
+                "notes": [
+                    {"id": "NOTE-1", "timestamp": "2026-09-24 08:30 IST", "author": "INV-1717-NVM", "text": "INCOMPLETE_EVIDENCE: No biological stains present inside container."}
+                ]
+            },
+            "CASE-2026-018": {
+                "case_id": "CASE-2026-018",
+                "title": "Fintech Office — Cyber-Only Fraud Inquiry",
+                "location": "Cyberhub Tower B, DLF Phase 2, Gurugram, HR",
+                "gps_coordinates": "28.4946° N, 77.0887° E",
+                "date": "2026-09-28",
+                "type": "CYBER_ONLY_INQUIRY",
+                "provenance": "SYNTHETIC_AUGMENTED",
+                "is_synthetic": True,
+                "evidence_completeness": "INCOMPLETE_EVIDENCE",
+                "missing_artifacts": ["sample_blood_image", "sample_foot_image", "sample_scene_image"],
+                "lighting_condition": "N/A_DIGITAL_ONLY",
+                "occlusion_level": "NONE",
+                "actor_count": 2,
+                "domain_tags": ["cyber_it", "edge_case", "incomplete_evidence", "it_act_66d"],
+                "description": "Purely digital impersonation and phishing inquiry under IT Act Sec 66D with zero physical imagery artifacts attached.",
+                "investigator": "INV-1818-CYB",
+                "surface_type": "horizontal_floor",
+                "sample_blood_image": None,
+                "sample_foot_image": None,
+                "sample_scene_image": None,
+                "pathology": {"victim_id": "N/A_DIGITAL", "victim_age": "N/A", "victim_gender": "N/A", "blood_type": "N/A", "estimated_tod": "N/A", "cause_of_death": "N/A", "wound_morphology": "N/A"},
+                "ballistics_dossier": {"weapon_recovered": "N/A (Remote Credential Compromise)", "firearm_calibre": "N/A", "serial_number": "N/A", "rifling_twist_rate": "N/A"},
+                "environmental_telemetry": {"ambient_temperature_c": 22.0, "relative_humidity_percent": 45, "surface_porosity_index": 0.0, "surface_material": "N/A (Digital Records)", "airflow_velocity_ms": 0.0},
+                "notes": [
+                    {"id": "NOTE-1", "timestamp": "2026-09-28 11:00 IST", "author": "INV-1818-CYB", "text": "INCOMPLETE_EVIDENCE: Cyber-only casefile awaiting physical device imaging."}
+                ]
             }
         }
+
+        init_schema(self.db_path)
+        self._seed_default_notes()
+
+    def _seed_default_notes(self) -> None:
+        with get_connection(self.db_path) as conn:
+            cursor = conn.cursor()
+            for case_id, case_data in self.cases.items():
+                for note in case_data.get("notes", []):
+                    cursor.execute(
+                        """
+                        INSERT OR IGNORE INTO case_notes (note_id, case_id, timestamp, author, text)
+                        VALUES (?, ?, ?, ?, ?)
+                        """,
+                        (note["id"], case_id, note["timestamp"], note["author"], note["text"]),
+                    )
+            conn.commit()
+
+    def _load_notes(self, case_id: str) -> List[Dict[str, Any]]:
+        with get_connection(self.db_path) as conn:
+            cursor = conn.cursor()
+            cursor.execute(
+                """
+                SELECT note_id, timestamp, author, text
+                FROM case_notes
+                WHERE case_id = ?
+                ORDER BY id ASC
+                """,
+                (case_id,),
+            )
+            return [
+                {
+                    "id": row["note_id"],
+                    "timestamp": row["timestamp"],
+                    "author": row["author"],
+                    "text": row["text"],
+                }
+                for row in cursor.fetchall()
+            ]
 
     def list_cases(self) -> List[Dict[str, Any]]:
         """Return summary list of available casefiles."""
@@ -385,27 +680,55 @@ class CaseRepository:
                 "date": c["date"],
                 "type": c["type"],
                 "description": c["description"],
-                "investigator": c["investigator"]
+                "investigator": c["investigator"],
+                "provenance": c.get("provenance", "CURATED_FIXTURE"),
+                "is_synthetic": c.get("is_synthetic", True),
+                "evidence_completeness": c.get("evidence_completeness", "COMPLETE"),
+                "missing_artifacts": c.get("missing_artifacts", []),
             })
         return summary
 
     def get_case(self, case_id: str) -> Dict[str, Any]:
-        """Fetch detailed case metadata."""
-        return self.cases.get(case_id, self.cases["CASE-2026-001"])
+        """Fetch detailed case metadata with notes hydrated from SQLite."""
+        template = self.cases.get(case_id, self.cases["CASE-2026-001"])
+        case = copy.deepcopy(template)
+        case.setdefault("provenance", "CURATED_FIXTURE")
+        case.setdefault("is_synthetic", True)
+        case.setdefault("evidence_completeness", "COMPLETE")
+        case.setdefault("missing_artifacts", [])
+        case["notes"] = self._load_notes(case["case_id"])
+        return case
 
     def add_note(self, case_id: str, note_text: str, author: str = "INV-8802-DEF") -> Dict[str, Any]:
-        """Add custom investigator note to casefile."""
-        import time
+        """Persist custom investigator note to SQLite case_notes table."""
         now_ts = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())
-        case = self.get_case(case_id)
-        note_id = f"NOTE-{len(case.get('notes', [])) + 1}"
-        new_note = {
+        with get_connection(self.db_path) as conn:
+            cursor = conn.cursor()
+            cursor.execute("SELECT COUNT(*) FROM case_notes WHERE case_id = ?", (case_id,))
+            next_idx = cursor.fetchone()[0] + 1
+            note_id = f"NOTE-{next_idx}"
+            while True:
+                cursor.execute(
+                    "SELECT 1 FROM case_notes WHERE case_id = ? AND note_id = ?",
+                    (case_id, note_id),
+                )
+                if cursor.fetchone() is None:
+                    break
+                next_idx += 1
+                note_id = f"NOTE-{next_idx}"
+
+            cursor.execute(
+                """
+                INSERT INTO case_notes (note_id, case_id, timestamp, author, text)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                (note_id, case_id, now_ts, author, note_text),
+            )
+            conn.commit()
+
+        return {
             "id": note_id,
             "timestamp": now_ts,
             "author": author,
-            "text": note_text
+            "text": note_text,
         }
-        if "notes" not in case:
-            case["notes"] = []
-        case["notes"].append(new_note)
-        return new_note

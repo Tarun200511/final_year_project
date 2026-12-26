@@ -2,71 +2,110 @@
 
 @layer base {
   :root {
-    --bg-dark: #090d14;
-    --panel-bg: #0f172a;
-    --panel-border: #1e293b;
-    --accent-blue: #38bdf8;
-    --accent-red: #ef4444;
-    --accent-emerald: #10b981;
-    --accent-amber: #f59e0b;
-    --text-primary: #f8fafc;
-    --text-secondary: #94a3b8;
-    --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+    --fx-bg: #0a0c0f;
+    --fx-surface: #111419;
+    --fx-surface-alt: #0d1014;
+    --fx-border: #232830;
+    --fx-border-strong: #323944;
+    --fx-text: #e5e7eb;
+    --fx-text-muted: #8b949e;
+    --fx-text-dim: #5c6570;
+    --fx-font-mono: 'JetBrains Mono', 'Cascadia Code', 'Consolas', 'Liberation Mono', monospace;
+  }
+
+  * {
+    box-sizing: border-box;
   }
 
   body {
-    background-color: var(--bg-dark);
-    color: var(--text-primary);
-    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: var(--fx-bg);
+    color: var(--fx-text);
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
     margin: 0;
     padding: 0;
     overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Enforce tabular numerals for forensic measurements, hashes, and timestamps */
+  .font-mono,
+  code,
+  pre,
+  .tabular-nums,
+  .table-dense td,
+  .table-dense th {
+    font-variant-numeric: tabular-nums;
   }
 }
 
-/* Custom Scrollbar for Dense Enterprise Tables */
+/* Crisp minimal scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #090d14;
+  background: #0a0c0f;
 }
 ::-webkit-scrollbar-thumb {
-  background: #334155;
-  border-radius: 3px;
+  background: #2b313b;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #475569;
+  background: #3d4554;
 }
 
-/* Tactical Data Table Styling */
+/* High-density forensic tables */
+.table-dense {
+  width: 100%;
+  border-collapse: collapse;
+}
 .table-dense th {
-  padding: 8px 12px;
-  font-size: 0.72rem;
+  padding: 6px 10px;
+  font-size: 0.65rem;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
-  background-color: #1e293b;
-  color: #94a3b8;
-  border-bottom: 1px solid #334155;
+  letter-spacing: 0.06em;
+  background-color: #161a21;
+  color: #8b949e;
+  border-bottom: 1px solid #2b313b;
+  text-align: left;
+  font-family: var(--fx-font-mono);
 }
-
 .table-dense td {
-  padding: 8px 12px;
-  font-size: 0.8rem;
-  font-family: var(--font-mono);
-  border-bottom: 1px solid #1e293b;
+  padding: 6px 10px;
+  font-size: 0.72rem;
+  font-family: var(--fx-font-mono);
+  color: #d1d5db;
+  border-bottom: 1px solid #1d222a;
+}
+.table-dense tr:hover td {
+  background-color: rgba(255, 255, 255, 0.025);
 }
 
-.table-dense tr:hover {
-  background-color: rgba(51, 65, 85, 0.4);
-}
-
-/* Radar & Grid Overlays */
+/* Subtle neutral datum grid */
 .grid-tactical {
   background-size: 24px 24px;
-  background-image: 
-    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+}
+
+/* Courtroom high-contrast presentation & print mode */
+.courtroom-mode {
+  background-color: #050608 !important;
+  color: #f9fafb !important;
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .courtroom-print-surface {
+    background: #ffffff !important;
+    color: #000000 !important;
+    border-color: #333333 !important;
+  }
 }

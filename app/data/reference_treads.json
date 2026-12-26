@@ -517,7 +517,13 @@
       0.016866326332092285,
       0.00010691906936699525,
       0.002091258065775037
-    ]
+    ],
+    "schema_version": "2.0.0",
+    "source": "forensix_synthetic_reference_db_v1",
+    "provenance": "CURATED_FIXTURE",
+    "is_synthetic": true,
+    "tread_geometry_notes": "Multi-directional lugged tactical outsole with deep heel brake ridges and perimeter stability blocks.",
+    "wear_state_label": "MODERATE_WEAR"
   },
   {
     "shoe_id": "SHOE-002",
@@ -1037,7 +1043,13 @@
       -0.08269771933555603,
       -0.02116202376782894,
       0.015625303611159325
-    ]
+    ],
+    "schema_version": "2.0.0",
+    "source": "forensix_synthetic_reference_db_v1",
+    "provenance": "CURATED_FIXTURE",
+    "is_synthetic": true,
+    "tread_geometry_notes": "Aggressively angled chevron trail lugs for wet mud traction and reinforced lateral toe bumper.",
+    "wear_state_label": "LOW_WEAR"
   },
   {
     "shoe_id": "SHOE-003",
@@ -1557,7 +1569,13 @@
       0.013089627958834171,
       -0.039213214069604874,
       0.024601995944976807
-    ]
+    ],
+    "schema_version": "2.0.0",
+    "source": "forensix_synthetic_reference_db_v1",
+    "provenance": "CURATED_FIXTURE",
+    "is_synthetic": true,
+    "tread_geometry_notes": "Diamond-grid high-traction outsole with siped heel strike zone and dual-density midsole edge.",
+    "wear_state_label": "MODERATE_WEAR"
   },
   {
     "shoe_id": "SHOE-004",
@@ -2077,7 +2095,13 @@
       -0.022707398980855942,
       -0.00769499596208334,
       -0.1557927429676056
-    ]
+    ],
+    "schema_version": "2.0.0",
+    "source": "forensix_synthetic_reference_db_v1",
+    "provenance": "CURATED_FIXTURE",
+    "is_synthetic": true,
+    "tread_geometry_notes": "Micro-siped street tactical lug geometry optimized for smooth urban concrete and interior tile.",
+    "wear_state_label": "HEAVY_WEAR"
   },
   {
     "shoe_id": "SHOE-005",
@@ -2597,7 +2621,13 @@
       0.01422229502350092,
       -0.07497784495353699,
       0.020778758451342583
-    ]
+    ],
+    "schema_version": "2.0.0",
+    "source": "forensix_synthetic_reference_db_v1",
+    "provenance": "CURATED_FIXTURE",
+    "is_synthetic": true,
+    "tread_geometry_notes": "Herringbone wave forefoot channels paired with rounded pivot pod and curved heel bevel.",
+    "wear_state_label": "LOW_WEAR"
   },
   {
     "shoe_id": "SHOE-006",
@@ -3117,6 +3147,12 @@
       -0.055128272622823715,
       0.039025984704494476,
       0.00638593640178442
-    ]
+    ],
+    "schema_version": "2.0.0",
+    "source": "forensix_synthetic_reference_db_v1",
+    "provenance": "CURATED_FIXTURE",
+    "is_synthetic": true,
+    "tread_geometry_notes": "Heavy-duty blocky work-boot lugs with wide debris-shedding flex grooves and flat heel pad.",
+    "wear_state_label": "HEAVY_WEAR"
   }
 ]

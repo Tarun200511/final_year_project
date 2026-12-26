@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Crosshair, Play, Eye, Droplet, Activity, Layers, ChevronDown,
   ChevronRight, Upload, AlertTriangle, TrendingUp } from 'lucide-react';
 import ThreeScene3D from './ThreeScene3D';
+import BPAResidualChart from './charts/BPAResidualChart';
 
 // ─── Mini Bar Chart for velocity distribution ─────────────────────────────────
 function VelocityHistogram({ droplets }) {
@@ -99,7 +100,13 @@ function DropletRow({ d, selected, onClick }) {
   );
 }
 
-export default function BPAModule({ bpaData, onAnalyzeBPA, isLoading }) {
+export default function BPAModule({
+  bpaData,
+  onAnalyzeBPA,
+  isLoading,
+  lidarPoints = null,
+  highlightedSourceId = null,
+}) {
   const [surfaceType, setSurfaceType] = useState('vertical_wall');
   const [selectedDroplet, setSelectedDroplet] = useState(null);
   const [auditOpen, setAuditOpen] = useState(true);
@@ -233,7 +240,11 @@ export default function BPAModule({ bpaData, onAnalyzeBPA, isLoading }) {
               AO: ({ao.x_cm?.toFixed(1)}cm, {ao.y_cm?.toFixed(1)}cm, {ao.z_cm?.toFixed(1)}cm)
             </span>}
           </div>
-          <ThreeScene3D bpaData={bpaData} />
+          <ThreeScene3D
+            bpaData={bpaData}
+            lidarPoints={lidarPoints}
+            highlightedSourceId={highlightedSourceId}
+          />
           {ao && (
             <div className="grid grid-cols-3 gap-2 text-xs">
               {[['X', ao.x_cm, '#38bdf8'], ['Y', ao.y_cm, '#10b981'], ['Z', ao.z_cm, '#f59e0b']].map(([ax, val, c]) => (
@@ -264,6 +275,16 @@ export default function BPAModule({ bpaData, onAnalyzeBPA, isLoading }) {
               <span style={{ fontSize: 10, color: '#475569' }}>{sub}</span>
             </div>
           ))}
+        </div>
+      )}
+
+      {/* ── Residual & Impact-Angle Analytics ── */}
+      {droplets.length > 0 && (
+        <div className="bg-slate-900 border border-slate-800 p-4 rounded-xl space-y-2">
+          <div className="text-xs text-slate-400 uppercase tracking-widest font-bold border-b border-slate-800 pb-2">
+            RANSAC / IRLS RAY RESIDUAL &amp; IMPACT-ANGLE TELEMETRY
+          </div>
+          <BPAResidualChart droplets={droplets} areaOfOrigin={ao} />
         </div>
       )}
 

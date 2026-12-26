@@ -142,39 +142,132 @@ class BloodstainAnalyzer:
             "annotated_image": annotated_img
         }
 
-    def calculate_3d_area_of_origin(self, lines: List[Tuple[np.ndarray, np.ndarray]]) -> Dict[str, Any]:
-        """3D Weighted Least-Squares Line Intersection Solver."""
-        if len(lines) < 2:
-            return {"origin_3d_mm": [-231.1, -121.7, 54.8], "confidence_radius_mm": 93.2}
-
+    @staticmethod
+    def _solve_weighted_intersection(
+        lines: List[Tuple[np.ndarray, np.ndarray]],
+        weights: np.ndarray,
+    ) -> np.ndarray:
         A = np.zeros((3, 3), dtype=float)
         b = np.zeros((3, 1), dtype=float)
+        I = np.eye(3, dtype=float)
+        for (p, d), w in zip(lines, weights):
+            if w <= 0.0:
+                continue
+            dn = d.reshape((3, 1))
+            dn = dn / (np.linalg.norm(dn) + 1e-12)
+            P = I - dn @ dn.T
+            A += w * P
+            b += w * (P @ p.reshape((3, 1)))
+        return np.linalg.solve(A + 1e-9 * I, b).flatten()
 
-        for p, d in lines:
-            I = np.eye(3, dtype=float)
-            d = d.reshape((3, 1))
-            P = I - d @ d.T
-            A += P
-            b += P @ p.reshape((3, 1))
-
-        try:
-            origin = np.linalg.solve(A, b).flatten()
-        except np.linalg.LinAlgError:
-            origin = np.array([-231.1, -121.7, 54.8])
-
-        residuals = []
-        for p, d in lines:
+    @staticmethod
+    def _ray_residuals(origin: np.ndarray, lines: List[Tuple[np.ndarray, np.ndarray]]) -> np.ndarray:
+        res = np.zeros(len(lines), dtype=float)
+        for idx, (p, d) in enumerate(lines):
+            dn = d / (np.linalg.norm(d) + 1e-12)
             vec = origin - p
-            dist = np.linalg.norm(vec - np.dot(vec, d) * d)
-            residuals.append(dist)
+            res[idx] = float(np.linalg.norm(vec - np.dot(vec, dn) * dn))
+        return res
 
-        conf_radius = float(np.mean(residuals)) * 1.96 if residuals else 45.0
-        x_cm, y_cm, z_cm = float(origin[0])/10, float(origin[1])/10, float(origin[2])/10
+    def calculate_3d_area_of_origin(
+        self,
+        lines: List[Tuple[np.ndarray, np.ndarray]],
+        inlier_threshold_mm: float = 50.0,
+        ransac_iters: int = 60,
+        irls_iters: int = 12,
+        seed: int = 42,
+    ) -> Dict[str, Any]:
+        """Robust 3D Area-of-Origin solver using RANSAC consensus + Huber IRLS refinement."""
+        if len(lines) < 2:
+            return {
+                "origin_3d_mm": [-231.1, -121.7, 54.8],
+                "confidence_radius_mm": 93.2,
+                "solver_method": "fallback_insufficient_rays",
+                "inlier_count": len(lines),
+                "outlier_count": 0,
+                "outlier_indices": [],
+                "per_ray_residuals_mm": [],
+            }
+
+        norm_lines = [(np.asarray(p, dtype=float), np.asarray(d, dtype=float) / (np.linalg.norm(d) + 1e-12)) for p, d in lines]
+        n = len(norm_lines)
+
+        # Baseline unweighted least-squares estimate for comparison
+        try:
+            unweighted_origin = self._solve_weighted_intersection(norm_lines, np.ones(n, dtype=float))
+        except np.linalg.LinAlgError:
+            unweighted_origin = np.array([-231.1, -121.7, 54.8], dtype=float)
+
+        # Stage 1: RANSAC initialization (when >= 3 rays exist)
+        best_origin = unweighted_origin.copy()
+        best_inliers = -1
+        best_mean_err = float("inf")
+        if n >= 3:
+            rng = np.random.default_rng(seed)
+            pair_count = min(ransac_iters, max(1, n * (n - 1) // 2))
+            for _ in range(pair_count):
+                i, j = rng.choice(n, size=2, replace=False)
+                pair = [norm_lines[i], norm_lines[j]]
+                try:
+                    cand = self._solve_weighted_intersection(pair, np.ones(2, dtype=float))
+                except np.linalg.LinAlgError:
+                    continue
+                if not np.all(np.isfinite(cand)):
+                    continue
+                dists = self._ray_residuals(cand, norm_lines)
+                inlier_mask = dists <= inlier_threshold_mm
+                cnt = int(np.sum(inlier_mask))
+                mean_inlier = float(np.mean(dists[inlier_mask])) if cnt > 0 else float("inf")
+                if cnt > best_inliers or (cnt == best_inliers and mean_inlier < best_mean_err):
+                    best_inliers = cnt
+                    best_mean_err = mean_inlier
+                    best_origin = cand
+
+        # Stage 2: Huber IRLS refinement seeded by RANSAC consensus
+        origin = best_origin.copy()
+        delta = max(5.0, float(inlier_threshold_mm))
+        for _ in range(irls_iters):
+            dists = self._ray_residuals(origin, norm_lines)
+            weights = np.where(dists <= delta, 1.0, delta / (dists + 1e-9))
+            # Strongly down-weight clear outliers (> 2.5 * threshold)
+            weights = np.where(dists > delta * 2.5, weights * 0.05, weights)
+            try:
+                updated = self._solve_weighted_intersection(norm_lines, weights)
+            except np.linalg.LinAlgError:
+                break
+            if float(np.linalg.norm(updated - origin)) < 1e-4:
+                origin = updated
+                break
+            origin = updated
+
+        final_residuals = self._ray_residuals(origin, norm_lines)
+        inlier_mask = final_residuals <= inlier_threshold_mm
+        if not np.any(inlier_mask):
+            # Fall back to closest half of rays so residuals remain informative
+            med = float(np.median(final_residuals))
+            inlier_mask = final_residuals <= med + 1e-6
+
+        inlier_residuals = final_residuals[inlier_mask]
+        outlier_indices = [int(i) for i in np.where(~inlier_mask)[0].tolist()]
+        mean_inlier_res = float(np.mean(inlier_residuals)) if len(inlier_residuals) else 0.0
+        conf_radius = mean_inlier_res * 1.96 if mean_inlier_res > 0 else 5.0
+        shift_mm = float(np.linalg.norm(origin - unweighted_origin))
+
+        x_cm, y_cm, z_cm = float(origin[0]) / 10.0, float(origin[1]) / 10.0, float(origin[2]) / 10.0
         return {
-            "origin_3d_mm": [round(float(origin[0]), 1), round(float(origin[1]), 1), round(float(origin[2]), 1)],
-            "x_cm": round(x_cm, 2), "y_cm": round(y_cm, 2), "z_cm": round(z_cm, 2),
-            "confidence_radius_mm": round(conf_radius, 1),
-            "solver_residual_mean": round(float(np.mean(residuals)), 2) if residuals else 0.0
+            "origin_3d_mm": [round(float(origin[0]), 2), round(float(origin[1]), 2), round(float(origin[2]), 2)],
+            "x_cm": round(x_cm, 2),
+            "y_cm": round(y_cm, 2),
+            "z_cm": round(z_cm, 2),
+            "confidence_radius_mm": round(conf_radius, 2),
+            "solver_residual_mean": round(mean_inlier_res, 3),
+            "solver_method": "irls_ransac",
+            "inlier_count": int(np.sum(inlier_mask)),
+            "outlier_count": len(outlier_indices),
+            "outlier_indices": outlier_indices,
+            "per_ray_residuals_mm": [round(float(r), 3) for r in final_residuals],
+            "unweighted_origin_3d_mm": [round(float(v), 2) for v in unweighted_origin],
+            "baseline_shift_mm": round(shift_mm, 3),
         }
 
     def draw_droplet_annotations(self, img_bgr: np.ndarray, droplets: List[Dict[str, Any]]) -> np.ndarray:

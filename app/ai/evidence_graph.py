@@ -4,13 +4,21 @@ import cv2
 import os
 import json
 from typing import List, Dict, Any, Tuple
+from app.core.compute_runtime import QUALITY_THRESHOLDS, select_execution_provider
 
 class EvidenceGraphEngine:
-    def __init__(self, model_name: str = "yolov8n.pt"):
+    def __init__(self, model_name: str = "yolov8n.pt", confidence_threshold: float = None):
         """
         Object Detection, Spatial Kinematic Evidence Graph & Kinematic Sequence Engine.
         Uses Ultralytics YOLOv8 for evidence detection and builds force-directed graph with spatial timeline.
         """
+        self.confidence_threshold = (
+            float(confidence_threshold)
+            if confidence_threshold is not None
+            else QUALITY_THRESHOLDS["evidence_min_confidence"]
+        )
+        self.provider_info = select_execution_provider(engine="yolov8n")
+        self.execution_provider = self.provider_info["selected"]
         self.model = None
         try:
             from ultralytics import YOLO
@@ -32,6 +40,8 @@ class EvidenceGraphEngine:
                         cls_id = int(box.cls[0])
                         class_name = self.model.names[cls_id]
                         conf = float(box.conf[0])
+                        if conf < self.confidence_threshold:
+                            continue
                         xyxy = box.xyxy[0].cpu().numpy()
                         x1, y1, x2, y2 = float(xyxy[0]), float(xyxy[1]), float(xyxy[2]), float(xyxy[3])
                         cx, cy = (x1 + x2) / 2.0, (y1 + y2) / 2.0
